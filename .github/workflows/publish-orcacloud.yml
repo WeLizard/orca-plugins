@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   publish:
-    if: startsWith(github.event.release.tag_name, 'v')
+    if: startsWith(github.event.release.tag_name, 'print-farm-v')
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -24,7 +24,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [[ ! "$RELEASE_TAG" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+          if [[ ! "$RELEASE_TAG" =~ ^print-farm-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
             echo "Invalid Print Farm release tag: $RELEASE_TAG" >&2
             exit 1
           fi
@@ -68,7 +68,7 @@ jobs:
 
           release_path, metadata_path, wheel_path, checksum_path, version = sys.argv[1:]
           release = json.loads(Path(release_path).read_text(encoding="utf-8"))
-          expected_tag = f"v{version}"
+          expected_tag = f"print-farm-v{version}"
           if release["tagName"] != expected_tag:
               raise SystemExit(f"Release tag mismatch: expected {expected_tag!r}")
           if release["isDraft"] or release["isPrerelease"]:
@@ -158,10 +158,12 @@ jobs:
           echo "METADATA_FILE=$release_dir/metadata.json" >> "$GITHUB_ENV"
 
       - name: Publish release to OrcaCloud
+        env:
+          PUBLISH_URL: https://api.orcaslicer.com/api/v1/plugin-publish/plugins/3d30ee0c-24ba-435e-ae23-6bbc76d8e949/releases
         shell: bash
         run: |
           set -euo pipefail
-          oidc_token="$(curl -sS \
+          oidc_token="$(curl -fsS \
             -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
             "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=orcacloud" \
             | jq -er .value)"
@@ -170,7 +172,12 @@ jobs:
             -H "Authorization: Bearer $oidc_token" \
             --form-string "metadata=$metadata" \
             -F "files=@$PLUGIN_FILE" \
-            https://api.orcaslicer.com/api/v1/plugin-publish/releases)"
-          cat response.json
-          echo
-          [[ "$status" == "201" ]]
+            "$PUBLISH_URL")"
+          if [[ "$status" == 2* ]] && jq -e '.status == "held_for_review"' response.json >/dev/null; then
+            echo '{"status":"held_for_review"}'
+            exit 0
+          fi
+          if [[ "$status" != "201" ]]; then
+            echo "Orca Cloud rejected Print Farm (HTTP $status)." >&2
+            exit 1
+          fi

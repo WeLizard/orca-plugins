@@ -3,11 +3,11 @@ name: Release Print Farm
 on:
   push:
     tags:
-      - 'v*'
+      - 'print-farm-v*'
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing semantic-version tag (for example: v0.0.4)'
+        description: 'Existing Print Farm tag (for example: print-farm-v0.1.4)'
         required: true
         type: string
 
@@ -28,7 +28,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.ref }}
+          persist-credentials: false
 
       - name: Setup Python
         uses: actions/setup-python@v6
@@ -64,7 +65,7 @@ jobs:
           if re.fullmatch(r"\d+\.\d+\.\d+", version) is None:
               raise SystemExit(f"Invalid Plugin Hub version: {version}")
 
-          expected_tag = f"v{version}"
+          expected_tag = f"print-farm-v{version}"
           actual_tag = os.environ["RELEASE_TAG"]
           if actual_tag != expected_tag:
               raise SystemExit(
@@ -108,7 +109,8 @@ jobs:
           else
             gh release create "$RELEASE_TAG" \
               --repo "$GITHUB_REPOSITORY" \
-              --title "Print Farm ${RELEASE_TAG#v}" \
+              --verify-tag \
+              --title "Print Farm ${RELEASE_TAG#print-farm-v}" \
               --notes-file "$RUNNER_TEMP/release/RELEASE_NOTES.md" \
               --draft
           fi

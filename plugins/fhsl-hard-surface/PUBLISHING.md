@@ -10,4 +10,9 @@ python tools/fhsl_package.py --plugin fhsl-hard-surface
 
 The wheel, `SHA256SUMS`, and `RELEASE_NOTES.md` are written under `plugins/fhsl-hard-surface/dist/release-X.Y.Z/`. CI can pass `--output <release-root>` to write that same layout elsewhere.
 
-GitHub releases are independent and do not by themselves update Orca Cloud. Current Cloud repository binding does not route one monorepo to multiple catalog entries; after the owner accepts the exact wheel in OrcaSlicer, upload it to the existing catalog entry manually until monorepo routing is supported.
+In Orca Cloud, open **Edit plugin > GitHub publishing** for this existing
+texture pack and connect `WeLizard/orca-plugins`.
+
+Verify the exact wheel in OrcaSlicer and check the draft release assets before
+publishing the GitHub Release. The publish workflow checks the tag, wheel and
+checksum before sending this pack to its Orca Cloud listing.

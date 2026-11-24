@@ -16,6 +16,13 @@ def test_orcacloud_publish_uses_only_the_connected_release_event() -> None:
     assert "workflow_dispatch:" not in publish
     assert "id-token: write" in publish
     assert "github.event.release.tag_name" in publish
+    assert "startsWith(github.event.release.tag_name, 'print-farm-v')" in publish
+    assert 'expected_tag = f"print-farm-v{version}"' in publish
+    assert "https://api.orcaslicer.com/api/v1/plugin-publish/plugins/" in publish
+    assert "https://api.orcaslicer.com/api/v1/plugin-publish/releases" not in publish
+    assert "'print-farm-v*'" in release
+    assert 'expected_tag = f"print-farm-v{version}"' in release
+    assert "--verify-tag" in release
     assert '--form-string "metadata=$metadata"' in publish
     assert '-F "metadata=$metadata"' not in publish
     assert '--pattern "SHA256SUMS"' in publish

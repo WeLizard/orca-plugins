@@ -1,0 +1,109 @@
+name: Publish FHSL texture packs to Orca Cloud
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-orcacloud-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      startsWith(github.event.release.tag_name, 'fhsl-hard-surface-v') ||
+      startsWith(github.event.release.tag_name, 'fhsl-nature-organics-v') ||
+      startsWith(github.event.release.tag_name, 'fhsl-textiles-materials-v')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - name: Verify the released texture pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_TAG" =~ ^(fhsl-(hard-surface|nature-organics|textiles-materials))-v((0|[1-9]|10)\.(0|[1-9]|10)\.(0|[1-9]|10))$ ]]; then
+            echo "Invalid FHSL release tag." >&2
+            exit 1
+          fi
+          pack="${BASH_REMATCH[1]}"
+          version="${BASH_REMATCH[3]}"
+          case "$pack" in
+            fhsl-hard-surface) url="https://api.orcaslicer.com/api/v1/plugin-publish/plugins/39e01610-37b6-43e5-a950-bf5b40f1348b/releases"; name="Hard Surface" ;;
+            fhsl-nature-organics) url="https://api.orcaslicer.com/api/v1/plugin-publish/plugins/36c49e1e-b7f5-46ce-9f43-16b4e72fb55c/releases"; name="Nature & Organics" ;;
+            fhsl-textiles-materials) url="https://api.orcaslicer.com/api/v1/plugin-publish/plugins/3d6d63b7-bee0-4b14-bbd1-4f977e4dbaa5/releases"; name="Textiles & Materials" ;;
+          esac
+          suffix="${pack#fhsl-}"
+          distribution="filamenthub_surface_${suffix//-/_}"
+          wheel="$distribution-$version-py3-none-any.whl"
+          release_dir="$RUNNER_TEMP/orcacloud-$pack"
+          mkdir -p "$release_dir"
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --json tagName,isDraft,isPrerelease,body > "$release_dir/release.json"
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "$wheel" --pattern SHA256SUMS --dir "$release_dir"
+
+          python - "$release_dir" "$wheel" "$distribution" "$version" "$name" <<'PY'
+          import hashlib
+          import json
+          import os
+          import sys
+          from email.parser import BytesParser
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          root = Path(sys.argv[1])
+          wheel, distribution, version, name = sys.argv[2:]
+          release = json.loads((root / "release.json").read_text(encoding="utf-8"))
+          if release["tagName"] != os.environ["RELEASE_TAG"] or release["isDraft"] or release["isPrerelease"]:
+              raise SystemExit("Expected the matching published stable GitHub release")
+          checksums = (root / "SHA256SUMS").read_text(encoding="ascii").splitlines()
+          with (root / wheel).open("rb") as package:
+              digest = hashlib.file_digest(package, "sha256").hexdigest()
+          if checksums != [f"{digest}  ./{wheel}"]:
+              raise SystemExit("Release wheel does not match SHA256SUMS")
+          with ZipFile(root / wheel) as archive:
+              metadata = BytesParser().parsebytes(archive.read(f"{distribution}-{version}.dist-info/METADATA"))
+              if metadata["Name"].replace("-", "_") != distribution or metadata["Version"] != version:
+                  raise SystemExit("Wheel identity does not match the texture pack and version")
+          heading, _, notes = release["body"].strip().partition("\n")
+          if heading.rstrip() != f"# FHSL — {name} {version}" or not notes.strip():
+              raise SystemExit("Release notes do not match the texture pack and version")
+          changelog = notes.strip().encode("utf-8")[:4000].decode("utf-8", errors="ignore").rstrip()
+          (root / "metadata.json").write_text(
+              json.dumps({"version": version, "changelog": changelog}), encoding="utf-8",
+          )
+          PY
+
+          {
+            echo "PLUGIN_FILE=$release_dir/$wheel"
+            echo "METADATA_FILE=$release_dir/metadata.json"
+            echo "PUBLISH_URL=$url"
+          } >> "$GITHUB_ENV"
+
+      - name: Publish the verified texture pack
+        shell: bash
+        run: |
+          set -euo pipefail
+          oidc_token="$(curl -fsS \
+            -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=orcacloud" | jq -er .value)"
+          metadata="$(cat "$METADATA_FILE")"
+          status="$(curl -sS -o response.json -w '%{http_code}' \
+            -H "Authorization: Bearer $oidc_token" \
+            --form-string "metadata=$metadata" \
+            -F "files=@$PLUGIN_FILE" \
+            "$PUBLISH_URL")"
+          if [[ "$status" == 2* ]] && jq -e '.status == "held_for_review"' response.json >/dev/null; then
+            echo '{"status":"held_for_review"}'
+            exit 0
+          fi
+          if [[ "$status" != "201" ]]; then
+            echo "Orca Cloud rejected the texture pack (HTTP $status)." >&2
+            exit 1
+          fi

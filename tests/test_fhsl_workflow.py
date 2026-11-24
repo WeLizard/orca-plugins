@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import unittest
 
 
@@ -16,9 +17,23 @@ class FHSLWorkflowTests(unittest.TestCase):
         source = (ROOT / '.github/workflows/release-fhsl.yml').read_text(encoding='utf-8')
         for pack in ('hard-surface', 'nature-organics', 'textiles-materials'):
             self.assertIn(f"'fhsl-{pack}-v*'", source)
-            self.assertFalse(f'fhsl-{pack}-v1.0.2'.startswith('v'))
+            self.assertFalse(f'fhsl-{pack}-v1.0.2'.startswith('print-farm-v'))
         self.assertIn("project['project']['version'] != version", source)
         self.assertIn("int(segment) > 10", source)
+
+    def test_each_pack_publishes_to_its_own_listing(self):
+        workflows = ROOT / '.github/workflows'
+        source = (workflows / 'publish-fhsl-orcacloud.yml').read_text(encoding='utf-8')
+        farm = (workflows / 'publish-orcacloud.yml').read_text(encoding='utf-8')
+        endpoint = r'https://api\.orcaslicer\.com/api/v1/plugin-publish/plugins/([0-9a-f-]+)/releases'
+        routes = dict(re.findall(r'(fhsl-[a-z-]+)\) url="' + endpoint, source))
+        self.assertEqual(set(routes), {'fhsl-hard-surface', 'fhsl-nature-organics', 'fhsl-textiles-materials'})
+        self.assertEqual(len(set(routes.values()) | set(re.findall(endpoint, farm))), 4)
+        for pack in routes:
+            self.assertIn(f"startsWith(github.event.release.tag_name, '{pack}-v')", source)
+        self.assertIn('types: [published]', source)
+        self.assertIn('--pattern "$wheel" --pattern SHA256SUMS', source)
+        self.assertIn('--form-string "metadata=$metadata"', source)
 
     def test_release_preserves_published_artifacts(self):
         source = (ROOT / '.github/workflows/release-fhsl.yml').read_text(encoding='utf-8')

@@ -25,9 +25,9 @@ staged package also keeps the standalone JSON files for review and translation.
 ## Release
 
 1. Verify the wheel in a compatible OrcaSlicer build.
-2. Confirm no other plugin directory currently declares the same release
-   version.
-3. Create and push the exact Orca Cloud tag `vX.Y.Z`.
+2. Check that the existing Print Farm listing is linked to `WeLizard/orca-plugins`
+   in **Edit plugin > GitHub publishing**.
+3. Create and push the Print Farm tag `print-farm-vX.Y.Z`.
    The tag must contain the current trusted-publishing workflow. Published tags
    are immutable: if an older tag contains an invalid workflow, create a new
    plugin version instead of repointing or republishing that tag.

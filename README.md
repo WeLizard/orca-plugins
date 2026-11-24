@@ -10,7 +10,7 @@ Each plugin lives in its own directory under `plugins/`:
 *   **[`plugins/print-farm/`](plugins/print-farm/)** — cross-vendor dashboard of your networked 3D printers:
     live status, temperatures and print progress for Moonraker / OctoPrint /
     generic hosts, with each printer's web interface one click away. OrcaSlicer's
-    own Multi-device tab is Bambu-only; this covers everyone. Its `vX.Y.Z`
+    own Multi-device tab is Bambu-only; this covers everyone. Its `print-farm-vX.Y.Z`
     GitHub release and trusted Orca Cloud publication are automated.
 *   **[`plugins/bumpmesh/`](plugins/bumpmesh/)** — experimental integration for
     transferring current Orca model geometry into BumpMesh by CNC Kitchen
@@ -45,12 +45,10 @@ The Plugin Hub accepts manifest versions only as three numeric components in
 `0.1.0-alpha.1`, `0.1.0-rc1`, and `0.1.0+build.4` are rejected. Mark alpha or
 beta maturity in the listing text instead of the version field.
 
-Orca Cloud release tags must use the exact `vX.Y.Z` form. Because Git tags are
-repository-wide, a version used for a release must not be ambiguous between
-plugin directories. FHSL releases use `fhsl-hard-surface-vX.Y.Z`, `fhsl-nature-organics-vX.Y.Z`,
-and `fhsl-textiles-materials-vX.Y.Z`. These prefixes leave Print Farm releases
-independent. Automated trusted publishing is currently configured only
-for Print Farm. BumpMesh keeps its own manual publishing kit and instructions
+Print Farm and the FHSL packs each use their own tag prefix and Orca Cloud Release workflow URL. Print Farm
+uses `print-farm-vX.Y.Z`. FHSL uses `fhsl-hard-surface-vX.Y.Z`,
+`fhsl-nature-organics-vX.Y.Z`, and `fhsl-textiles-materials-vX.Y.Z`.
+BumpMesh keeps its own manual publishing kit and instructions
 until CNC Kitchen decides whether to take over the integration.
 
 ## FHSL builds and diagnostics
@@ -82,11 +80,6 @@ counts and wheel/extracted-file integrity. Account IDs are redacted and paths
 are relative. PNG pixel decoding and the running host's capability registry
 are outside the inspector's scope. A failed Windows native open probe is
 reported separately from OrcaSlicer's own behavior.
-
-Orca Cloud currently permits one connected repository per plugin. FHSL GitHub
-release preparation is available here. Automatic delivery of these three
-independent listings from this monorepo awaits upstream routing support.
-After testing the exact candidate, the owner can upload its wheel manually.
 
 ## License
 
