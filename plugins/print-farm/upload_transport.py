@@ -11,8 +11,11 @@ from pathlib import Path
 
 DEFAULT_CHUNK_SIZE = 64 * 1024
 MAX_CHUNK_SIZE = 1024 * 1024
-_BOUNDARY = "----PrintFarmUpload7MA4YWxkTrZu0gW"
 _HEADER_NAME_RE = re.compile(r"^[!#$%&'*+.^_`|~0-9A-Za-z-]+$")
+
+
+def _generate_boundary() -> str:
+    return "----PrintFarmUpload" + os.urandom(16).hex()
 
 
 def post_multipart_file(
@@ -105,21 +108,25 @@ def _send_file(connection, source, file_size: int, chunk_size: int) -> None:
 
 
 def _multipart_envelope(*, file_field, filename, fields):
+    boundary = _generate_boundary()
     safe_file_field = _quoted_parameter(file_field, "file field")
     safe_filename = _quoted_filename(filename)
     prefix = bytearray()
     for key, value in (fields or {}).items():
         safe_key = _quoted_parameter(key, "field name")
-        prefix.extend(("--%s\r\n" % _BOUNDARY).encode("ascii"))
+        text_value = str(value)
+        if boundary in text_value:
+            raise ValueError("field value collided with multipart boundary")
+        prefix.extend(("--%s\r\n" % boundary).encode("ascii"))
         prefix.extend(
             ("Content-Disposition: form-data; name=\"%s\"\r\n\r\n" % safe_key).encode(
                 "ascii"
             )
         )
-        prefix.extend(str(value).encode("utf-8"))
+        prefix.extend(text_value.encode("utf-8"))
         prefix.extend(b"\r\n")
 
-    prefix.extend(("--%s\r\n" % _BOUNDARY).encode("ascii"))
+    prefix.extend(("--%s\r\n" % boundary).encode("ascii"))
     prefix.extend(
         (
             "Content-Disposition: form-data; name=\"%s\"; %s\r\n"
@@ -127,8 +134,8 @@ def _multipart_envelope(*, file_field, filename, fields):
             % (safe_file_field, safe_filename)
         ).encode("ascii")
     )
-    suffix = ("\r\n--%s--\r\n" % _BOUNDARY).encode("ascii")
-    return bytes(prefix), suffix, "multipart/form-data; boundary=" + _BOUNDARY
+    suffix = ("\r\n--%s--\r\n" % boundary).encode("ascii")
+    return bytes(prefix), suffix, "multipart/form-data; boundary=" + boundary
 
 
 def _quoted_parameter(value, label: str) -> str:

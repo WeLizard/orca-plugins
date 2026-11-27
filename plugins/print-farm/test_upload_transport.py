@@ -101,9 +101,45 @@ class MultipartUploadTransportTest(unittest.TestCase):
         self.assertIn(b'name="select"\r\n\r\ntrue\r\n', request["body"])
         self.assertIn(b'name="print"\r\n\r\nfalse\r\n', request["body"])
         self.assertIn(b'filename="printers_plugin.py"', request["body"])
+        content_type = request["headers"]["Content-Type"]
+        self.assertTrue(content_type.startswith("multipart/form-data; boundary=----PrintFarmUpload"))
+        boundary = content_type.split("boundary=", 1)[1]
+        self.assertEqual(len(boundary), len("----PrintFarmUpload") + 32)
         self.assertTrue(request["body"].endswith(
-            payload + b"\r\n" + b"------PrintFarmUpload7MA4YWxkTrZu0gW--\r\n"
+            payload + b"\r\n--" + boundary.encode("ascii") + b"--\r\n"
         ))
+
+    def test_fresh_random_boundary_prevents_gcode_field_injection(self):
+        import tempfile
+
+        crafted = (
+            b"; header\r\n"
+            b"------PrintFarmUpload7MA4YWxkTrZu0gW\r\n"
+            b'Content-Disposition: form-data; name="print"\r\n\r\ntrue\r\n'
+            b"------PrintFarmUpload7MA4YWxkTrZu0gW--\r\n"
+            b"G28\r\n"
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            gcode = pathlib.Path(tmp, "untrusted.gcode")
+            gcode.write_bytes(crafted)
+            for _ in range(2):
+                status = upload_transport.post_multipart_file(
+                    self.url + "/upload",
+                    gcode,
+                    fields={},
+                    timeout=2,
+                )
+                self.assertEqual(status, 201)
+
+        self.assertEqual(len(self.server.requests), 2)
+        b1 = self.server.requests[0]["headers"]["Content-Type"].split("boundary=", 1)[1]
+        b2 = self.server.requests[1]["headers"]["Content-Type"].split("boundary=", 1)[1]
+        self.assertNotEqual(b1, b2)
+        body = self.server.requests[0]["body"]
+        # Exactly one opening boundary and one closing boundary exist in the envelope.
+        self.assertEqual(body.count(("--" + b1 + "\r\n").encode("ascii")), 1)
+        self.assertEqual(body.count(("\r\n--" + b1 + "--\r\n").encode("ascii")), 1)
+        self.assertIn(crafted, body)
 
     def test_preserves_auth_header_and_returns_redirect_without_following(self):
         path = pathlib.Path(__file__).with_name("printers_plugin.py")

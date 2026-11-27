@@ -7,7 +7,7 @@
 # name = "Print Farm"
 # description = "Cross-vendor print farm dashboard: live status, temperatures, print progress and thumbnails, one click to each printer's web interface, and G-code delivery to several printers at once."
 # author = "FilamentHub"
-# version = "0.1.3"
+# version = "0.1.4"
 #
 # # Printers live on user-chosen LAN addresses no static allow-list can enumerate,
 # # so this declares intent for a future "local-network" permission class.
@@ -477,7 +477,7 @@ def post_window(window, payload):
 # version from this (dynamic version), and build_package.py validates that the
 # PEP 723 `# version` comment matches it — so the manifest and the wheel can't
 # drift.
-PLUGIN_VERSION = "0.1.3"
+PLUGIN_VERSION = "0.1.4"
 
 ORCA_UI_LOCALES = (
     "ca", "cs", "de", "en", "es", "eu", "fr", "hu", "it", "ja", "ko",
@@ -1932,6 +1932,13 @@ def _public_number(value):
     return value if value == value and value not in (float("inf"), float("-inf")) else None
 
 
+def _public_progress(value):
+    num = _public_number(value)
+    if num is None or num < 0 or num > 100:
+        return None
+    return num
+
+
 def _public_tools(tools):
     """Device-supplied tool rows reduced to plain, bounded display values."""
     result = []
@@ -1972,6 +1979,11 @@ def public_status(status):
             result[key] = result[key][:64] if isinstance(result[key], str) else None
     if "identity_verified" in result:
         result["identity_verified"] = result["identity_verified"] is True
+    for temp_key in ("nozzle", "target_nozzle", "bed", "target_bed"):
+        if temp_key in result:
+            result[temp_key] = _public_number(result[temp_key])
+    if "progress" in result:
+        result["progress"] = _public_progress(result["progress"])
     if "thumbnail" in result and not (isinstance(result["thumbnail"], str)
                                       and _THUMBNAIL_RE.fullmatch(result["thumbnail"])):
         result["thumbnail"] = ""
@@ -2063,16 +2075,25 @@ def _get_bytes(url, ctx, headers=None, timeout=HTTP_TIMEOUT):
 
 
 def _multipart_upload(url, ctx, headers, filename, file_bytes, extra_fields=None):
-    boundary = "----OrcaPrintersBoundary7MA4YWxkTrZu0gW"
+    safe_filename = _pf_upload._quoted_filename(filename)
+    while True:
+        boundary = "----OrcaPrintersBoundary" + os.urandom(16).hex()
+        boundary_bytes = boundary.encode("ascii")
+        if boundary_bytes not in file_bytes:
+            break
     parts = []
     for key, value in (extra_fields or {}).items():
+        safe_key = _pf_upload._quoted_parameter(key, "field name")
+        text_value = str(value)
+        if boundary in text_value:
+            raise ValueError("field value collided with multipart boundary")
         parts.append(("--" + boundary + "\r\n"
-                      "Content-Disposition: form-data; name=\"" + key + "\"\r\n\r\n"
-                      + str(value) + "\r\n").encode("utf-8"))
+                      "Content-Disposition: form-data; name=\"" + safe_key + "\"\r\n\r\n"
+                      + text_value + "\r\n").encode("utf-8"))
     parts.append(("--" + boundary + "\r\n"
-                  "Content-Disposition: form-data; name=\"file\"; filename=\"" + filename + "\"\r\n"
-                  "Content-Type: application/octet-stream\r\n\r\n").encode("utf-8"))
-    body = b"".join(parts) + file_bytes + ("\r\n--" + boundary + "--\r\n").encode("utf-8")
+                  "Content-Disposition: form-data; name=\"file\"; " + safe_filename + "\r\n"
+                  "Content-Type: application/octet-stream\r\n\r\n").encode("ascii"))
+    body = b"".join(parts) + file_bytes + ("\r\n--" + boundary + "--\r\n").encode("ascii")
     hdrs = dict(headers or {})
     hdrs["Content-Type"] = "multipart/form-data; boundary=" + boundary
     req = urllib.request.Request(url, data=body, headers=hdrs, method="POST")
@@ -2710,28 +2731,36 @@ def _mqtt_field(data):
     return struct.pack("!H", len(data)) + data
 
 
+_BAMBU_MQTT_MAX_PACKET_BYTES = 2 * 1024 * 1024
+
+
 def _recv_exact(sock, n, deadline):
-    buf = b""
+    buf = bytearray()
     while len(buf) < n:
-        sock.settimeout(max(0.1, deadline - time.monotonic()))
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("Bambu MQTT timed out")
+        sock.settimeout(max(0.1, remaining))
         chunk = sock.recv(n - len(buf))
         if not chunk:
             raise IOError("connection closed")
-        buf += chunk
-    return buf
+        buf.extend(chunk)
+    return bytes(buf)
 
 
 def _mqtt_read_packet(sock, deadline):
     header = _recv_exact(sock, 1, deadline)[0]
     length, mult = 0, 1
-    while True:
+    for _ in range(4):
         b = _recv_exact(sock, 1, deadline)[0]
         length += (b & 0x7F) * mult
+        if length > _BAMBU_MQTT_MAX_PACKET_BYTES:
+            raise ValueError("Bambu MQTT packet exceeds limit")
         if not (b & 0x80):
-            break
+            body = _recv_exact(sock, length, deadline) if length else b""
+            return header, body
         mult *= 128
-    body = _recv_exact(sock, length, deadline) if length else b""
-    return header, body
+    raise ValueError("invalid MQTT remaining length")
 
 
 def _bambu_offline(error):
@@ -3207,7 +3236,7 @@ def _poll_bambu_connection(printer, timeout):
                 **_bambu_stats(info, job_state),
                 "nozzle": info.get("nozzle_temper"), "target_nozzle": info.get("nozzle_target_temper"),
                 "bed": info.get("bed_temper"), "target_bed": info.get("bed_target_temper"),
-                "progress": pct if pct is not None else None,
+                "progress": _public_progress(pct),
                 "filename": info.get("subtask_name") or info.get("gcode_file") or "",
                 "thumbnail": "",
                 "_job_source": _bambu_job_source(info),
@@ -7408,9 +7437,11 @@ function render(printers){
       }).join('') + '</div>';
     }
     var nozzleCell = multiTool ? '' : '<span>' + esc(t('nozzle')) + ' <b>' + temp(s.nozzle) + '</b>' + (s.target_nozzle ? '/' + temp(s.target_nozzle) : '') + '</span>';
-    var prog = (s.progress == null) ? '' : '<div class="bar"><i style="width:' + s.progress + '%"></i></div>';
+    var pctVal = (typeof s.progress === 'number' && isFinite(s.progress) && s.progress >= 0 && s.progress <= 100) ? s.progress : null;
+    var prog = (pctVal == null) ? '' : '<div class="bar"><i style="width:' + pctVal + '%"></i></div>';
     // The thumbnail box always keeps its place, so text does not shift when a job starts.
-    var thumb = s.thumbnail ? '<img class="thumb show" src="' + s.thumbnail + '">' : '<div class="thumb" aria-hidden="true"></div>';
+    var safeThumb = (typeof s.thumbnail === 'string' && /^data:image\/(?:png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(s.thumbnail)) ? s.thumbnail : '';
+    var thumb = safeThumb ? '<img class="thumb show" src="' + esc(safeThumb) + '">' : '<div class="thumb" aria-hidden="true"></div>';
     // Rows that describe the printer itself stay above the job block.
     var notes = '';
     if (supported && String(s.backend || '').toLowerCase() === 'flashforge') {

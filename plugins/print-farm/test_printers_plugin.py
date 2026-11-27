@@ -7190,5 +7190,93 @@ class BambuTlsTrustTest(unittest.TestCase):
         self.assertEqual(self.plugin.load_manual_printers()[0]["serial"], "LEARNED")
 
 
+class PrintFarmP0SecurityRegressionTest(unittest.TestCase):
+    def setUp(self):
+        self.plugin = _load_plugin()
+
+    def test_public_status_rejects_malicious_progress_and_thumbnail(self):
+        for bad_progress in ('50"><img src=x onerror=alert(1)>', True, False, -0.1, 100.1, float("nan"), float("inf")):
+            projected = self.plugin.public_status({
+                "online": True,
+                "state": "printing",
+                "progress": bad_progress,
+                "nozzle": '200" onclick="evil()',
+                "thumbnail": 'x" onerror="evil()',
+            })
+            self.assertIsNone(projected["progress"])
+            self.assertIsNone(projected["nozzle"])
+            self.assertEqual(projected["thumbnail"], "")
+
+        valid = self.plugin.public_status({"progress": 42.5, "nozzle": 215})
+        self.assertEqual(valid["progress"], 42.5)
+        self.assertEqual(valid["nozzle"], 215)
+
+    def test_mqtt_read_packet_enforces_deadline_varint_bytes_and_size_ceiling(self):
+        class _FakeSock:
+            def __init__(self, payload: bytes):
+                self._buf = bytearray(payload)
+                self.timeouts = []
+
+            def settimeout(self, value):
+                self.timeouts.append(value)
+
+            def recv(self, count):
+                if not self._buf:
+                    return b""
+                out = bytes(self._buf[:count])
+                del self._buf[:count]
+                return out
+
+        # 1. Expired deadline fails immediately without touching recv().
+        expired_sock = _FakeSock(b"\x20\x02\x00\x00")
+        with self.assertRaises(TimeoutError):
+            self.plugin._recv_exact(expired_sock, 2, time.monotonic() - 0.01)
+        self.assertEqual(expired_sock.timeouts, [])
+
+        # 2. Five continuation bytes violate MQTT 3.1.1 Remaining Length (max 4 bytes).
+        malformed_varint = _FakeSock(b"\x30\x80\x80\x80\x80\x80")
+        with self.assertRaisesRegex(ValueError, "invalid MQTT remaining length"):
+            self.plugin._mqtt_read_packet(malformed_varint, time.monotonic() + 2.0)
+
+        # 3. Remaining length > 2 MiB is rejected before allocating body bytes.
+        # 0x80 0x80 0x80 0x01 == 2,097,152 (2 MiB); +1 byte == 0x81 0x80 0x80 0x01 == 2,097,153.
+        oversized = _FakeSock(b"\x30\x81\x80\x80\x01")
+        with self.assertRaisesRegex(ValueError, "exceeds limit"):
+            self.plugin._mqtt_read_packet(oversized, time.monotonic() + 2.0)
+
+    def test_legacy_multipart_upload_generates_collision_free_boundary(self):
+        captured = []
+
+        class _Resp:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_a):
+                return False
+
+            def getcode(self):
+                return 201
+
+        def fake_open(req, **_kw):
+            captured.append(req)
+            return _Resp()
+
+        crafted = (
+            b"\r\n------OrcaPrintersBoundary7MA4YWxkTrZu0gW\r\n"
+            b'Content-Disposition: form-data; name="print"\r\n\r\ntrue\r\n'
+        )
+        with mock.patch.object(self.plugin, "_urlopen_no_redirect", side_effect=fake_open):
+            code = self.plugin._multipart_upload(
+                "http://192.0.2.10/server/files/upload", None, {}, "part.gcode", crafted, {}
+            )
+        self.assertEqual(code, 201)
+        req = captured[0]
+        content_type = req.get_header("Content-type")
+        boundary = content_type.split("boundary=", 1)[1]
+        self.assertTrue(boundary.startswith("----OrcaPrintersBoundary"))
+        self.assertNotEqual(boundary, "----OrcaPrintersBoundary7MA4YWxkTrZu0gW")
+        self.assertEqual(req.data.count(("--" + boundary + "\r\n").encode("ascii")), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
