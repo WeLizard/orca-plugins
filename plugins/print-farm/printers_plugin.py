@@ -2068,10 +2068,20 @@ def _get_bounded_json(url, ctx, headers=None, timeout=HTTP_TIMEOUT, max_bytes=25
     return json.loads(body.decode("utf-8"))
 
 
-def _get_bytes(url, ctx, headers=None, timeout=HTTP_TIMEOUT):
+_JOB_THUMB_LIMIT = 1024 * 1024
+
+
+def _get_thumbnail(url, ctx, headers=None):
     req = urllib.request.Request(url, headers=headers or {}, method="GET")
-    with _urlopen_no_redirect(req, timeout=timeout, context=ctx) as resp:
-        return resp.read()
+    with _urlopen_no_redirect(req, timeout=HTTP_TIMEOUT, context=ctx) as resp:
+        raw = resp.read(_JOB_THUMB_LIMIT + 1)
+    if len(raw) > _JOB_THUMB_LIMIT:
+        return ""
+    if raw.startswith(b"\xff\xd8\xff") and raw.endswith(b"\xff\xd9"):
+        return "data:image/jpeg;base64," + base64.b64encode(raw).decode("ascii")
+    if raw.endswith(b"\x00\x00\x00\x00IEND\xae\x42\x60\x82"):
+        return _png_data_url(raw)
+    return ""
 
 
 def _multipart_upload(url, ctx, headers, filename, file_bytes, extra_fields=None):
@@ -2181,15 +2191,19 @@ def moonraker_thumbnail(base, ctx, filename, headers=None):
         if len(_job_filament_cache) > 64:
             _job_filament_cache.pop(next(iter(_job_filament_cache)))
         thumbs = meta.get("result", {}).get("thumbnails", [])
-        if thumbs:
-            best = max(thumbs, key=lambda t: t.get("size", 0))
-            rel = best.get("relative_path") or best.get("thumbnail_path")
-            if rel:
-                # Moonraker gives relative_path relative to the G-code's own directory.
-                folder = posixpath.dirname(filename.replace("\\", "/"))
-                full = posixpath.join(folder, rel) if folder else rel
-                raw = _get_bytes(base + "/server/files/gcodes/" + urllib.parse.quote(full), ctx, headers)
-                result = "data:image/png;base64," + base64.b64encode(raw).decode("ascii")
+        best_path, best_size = "", -1
+        for thumb in thumbs:
+            if not isinstance(thumb, dict):
+                continue
+            path = thumb.get("relative_path") or thumb.get("thumbnail_path")
+            size = thumb.get("size", 0)
+            if isinstance(path, str) and path and type(size) is int and best_size < size <= _JOB_THUMB_LIMIT:
+                best_path, best_size = path, size
+        if best_path:
+            # Moonraker gives relative_path relative to the G-code's own directory.
+            folder = posixpath.dirname(filename.replace("\\", "/"))
+            full = posixpath.join(folder, best_path) if folder else best_path
+            result = _get_thumbnail(base + "/server/files/gcodes/" + urllib.parse.quote(full), ctx, headers)
     except Exception:
         _thumb_store(key, "")
         return ""
@@ -2396,10 +2410,8 @@ def poll_moonraker(base, ctx, headers=None):
     remaining_seconds, layer, total_layers = _moonraker_job_stats(
         state, print_stats, status.get("virtual_sdcard"))
     filename = print_stats.get("filename", "")
-    raw_progress = display.get("progress")
-    progress = (round(raw_progress * 100)
-                if isinstance(raw_progress, (int, float)) and not isinstance(raw_progress, bool)
-                else None)
+    raw_progress = _public_number(display.get("progress"))
+    progress = round(raw_progress * 100) if raw_progress is not None and 0 <= raw_progress <= 1 else None
     # Show the loaded file's thumbnail whenever one is loaded (printing,
     # paused or just finished) — not only while actively printing.
     thumbnail = moonraker_thumbnail(base, ctx, filename, headers) if filename else ""
@@ -2447,8 +2459,7 @@ def octoprint_thumbnail(base, headers, ctx, filepath):
         meta = _get_json(base + "/api/files/local/" + urllib.parse.quote(filepath), ctx, headers=headers)
         rel = meta.get("thumbnail")
         if rel:
-            raw = _get_bytes(base + "/" + rel.lstrip("/"), ctx, headers=headers)
-            result = "data:image/png;base64," + base64.b64encode(raw).decode("ascii")
+            result = _get_thumbnail(base + "/" + rel.lstrip("/"), ctx, headers=headers)
     except Exception:
         _thumb_store(key, "")
         return ""
@@ -2484,10 +2495,8 @@ def poll_octoprint(base, ctx, apikey):
         if not isinstance(job, dict) or not isinstance(job.get("state"), str):
             raise ValueError("Incomplete OctoPrint job state")
         job_state = job["state"]
-        raw_progress = job.get("progress", {}).get("completion")
-        progress = (round(raw_progress)
-                    if isinstance(raw_progress, (int, float)) and not isinstance(raw_progress, bool)
-                    else None)
+        raw_progress = _public_progress(job.get("progress", {}).get("completion"))
+        progress = round(raw_progress) if raw_progress is not None else None
         elapsed_seconds = job.get("progress", {}).get("printTime")
         if job_state.lower() in ("printing", "paused", "pausing"):
             remaining_seconds = _remaining_seconds(job.get("progress", {}).get("printTimeLeft"))
@@ -2740,11 +2749,13 @@ def _recv_exact(sock, n, deadline):
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             raise TimeoutError("Bambu MQTT timed out")
-        sock.settimeout(max(0.1, remaining))
+        sock.settimeout(remaining)
         chunk = sock.recv(n - len(buf))
         if not chunk:
             raise IOError("connection closed")
         buf.extend(chunk)
+    if n and time.monotonic() >= deadline:
+        raise TimeoutError("Bambu MQTT timed out")
     return bytes(buf)
 
 
@@ -2852,7 +2863,6 @@ def _copy_bambu_observations(source, target):
 # the local file when it is sent, so the printer is never asked. Any other job
 # is read once over FTPS without downloading the archive: a .3mf is a zip, so
 # only its directory at the end and one picture are fetched, in 64 KB ranges.
-_BAMBU_THUMB_LIMIT = 1024 * 1024
 _BAMBU_RANGE_BLOCK = 64 * 1024
 _BAMBU_RANGE_BUDGET = 2 * 1024 * 1024
 _BAMBU_GCODE_HEAD = 512 * 1024
@@ -2871,7 +2881,7 @@ _bambu_job_thumbs = {}  # (endpoint, serial, stems, plate) -> (thumbnail, retry_
 
 
 def _png_data_url(data):
-    if (isinstance(data, bytes) and 8 < len(data) <= _BAMBU_THUMB_LIMIT
+    if (isinstance(data, bytes) and 8 < len(data) <= _JOB_THUMB_LIMIT
             and data.startswith(b"\x89PNG\r\n\x1a\n")):
         return "data:image/png;base64," + base64.b64encode(data).decode("ascii")
     return ""
@@ -2891,10 +2901,10 @@ def _zip_plate_thumbnail(archive, plate):
             member = archive.getinfo("Metadata/plate_%d%s" % (plate, suffix))
         except KeyError:
             continue
-        if not 8 < member.file_size <= _BAMBU_THUMB_LIMIT or member.compress_size > _BAMBU_THUMB_LIMIT:
+        if not 8 < member.file_size <= _JOB_THUMB_LIMIT or member.compress_size > _JOB_THUMB_LIMIT:
             continue
         with archive.open(member) as stream:
-            picture = _png_data_url(stream.read(_BAMBU_THUMB_LIMIT + 1))
+            picture = _png_data_url(stream.read(_JOB_THUMB_LIMIT + 1))
         if picture:
             return picture
     return ""

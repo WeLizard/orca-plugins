@@ -4,8 +4,9 @@ Newest first. The top entry is the text pasted into the Plugin Hub on release.
 
 ## 0.1.4
 - Generated a fresh random multipart boundary for every Moonraker and OctoPrint file upload, preventing crafted file contents from injecting upload form fields such as an unconfirmed print start.
-- Validated printer progress and thumbnail values as bounded numbers and verified image data URLs before rendering them on dashboard cards.
-- Bounded Bambu LAN MQTT packet headers, payload sizes, and read deadlines so malformed or stalled broker responses fail cleanly instead of hanging or exhausting memory.
+- Validated dashboard temperatures, progress and image data URLs before rendering. An invalid percentage from Moonraker or OctoPrint leaves the other job data visible.
+- Limited Moonraker and OctoPrint job thumbnails to 1 MiB and checked for PNG or JPEG file markers. Moonraker picks the largest listed preview within the limit.
+- Bounded Bambu LAN MQTT packet headers and payload sizes. Packet reads use the remaining timeout and discard data that arrives at or after the deadline.
 
 ## 0.1.3
 - Printer cards keep one height: an idle printer, a running print and a paused print take the same space, so the dashboard no longer jumps when a job starts or ends. The preview box, the file line and two rows of buttons always keep their place. Only a card with extra content (several tool heads, queued files or an error) is taller, and the cards around it keep their size.

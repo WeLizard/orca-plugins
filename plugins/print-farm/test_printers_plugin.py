@@ -4332,6 +4332,15 @@ console.log(JSON.stringify(out));"""
 
 
 class ThumbnailFetchTest(unittest.TestCase):
+    PNG = base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABAQAAAAA3bvkkAAAACklEQVR42mNgAAAAAgAB5Sfe/AAAAABJRU5ErkJggg=="
+    )
+    JPEG = base64.b64decode(
+        "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0a"
+        "HBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAA"
+        "AAAAAAAAAAAACP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AP7//2Q=="
+    )
+
     @classmethod
     def setUpClass(cls):
         cls.plugin = _load_plugin()
@@ -4342,10 +4351,12 @@ class ThumbnailFetchTest(unittest.TestCase):
     def test_moonraker_thumbnail_path_is_relative_to_the_gcode_folder(self):
         meta = {"result": {"thumbnails": [{"size": 5, "relative_path": ".thumbs/a-32x32.png"},
                                           {"size": 9, "relative_path": ".thumbs/a-300x300.png"}]}}
-        with mock.patch.object(self.plugin, "_get_json", return_value=meta),              mock.patch.object(self.plugin, "_get_bytes", return_value=b"PNG") as raw:
+        with mock.patch.object(self.plugin, "_get_json", return_value=meta), \
+             mock.patch.object(self.plugin, "_urlopen_no_redirect", return_value=io.BytesIO(self.PNG)) as request:
             uri = self.plugin.moonraker_thumbnail("http://h", None, "sub dir/a.gcode")
         self.assertTrue(uri.startswith("data:image/png;base64,"))
-        self.assertEqual(raw.call_args.args[0], "http://h/server/files/gcodes/sub%20dir/.thumbs/a-300x300.png")
+        self.assertEqual(request.call_args.args[0].full_url,
+                         "http://h/server/files/gcodes/sub%20dir/.thumbs/a-300x300.png")
 
     def test_failed_thumbnail_read_is_retried_not_cached_for_the_whole_print(self):
         meta = {"result": {"thumbnails": [{"size": 9, "relative_path": "a.png"}]}}
@@ -4355,8 +4366,51 @@ class ThumbnailFetchTest(unittest.TestCase):
             self.assertEqual(self.plugin.moonraker_thumbnail("http://h", None, "a.gcode"), "")
         key = next(iter(self.plugin._thumb_cache))
         self.plugin._thumb_cache[key] = ("", 0)
-        with mock.patch.object(self.plugin, "_get_json", return_value=meta),              mock.patch.object(self.plugin, "_get_bytes", return_value=b"PNG"):
+        with mock.patch.object(self.plugin, "_get_json", return_value=meta), \
+             mock.patch.object(self.plugin, "_urlopen_no_redirect", return_value=io.BytesIO(self.PNG)):
             self.assertTrue(self.plugin.moonraker_thumbnail("http://h", None, "a.gcode").startswith("data:"))
+
+    def test_moonraker_picks_a_smaller_thumbnail_when_the_largest_exceeds_the_limit(self):
+        meta = {"result": {"thumbnails": [
+            {"size": 1024 * 1024 + 1, "relative_path": "large.png"},
+            {"size": len(self.PNG), "relative_path": "small.png"},
+        ]}}
+        with mock.patch.object(self.plugin, "_get_json", return_value=meta), \
+             mock.patch.object(self.plugin, "_urlopen_no_redirect", return_value=io.BytesIO(self.PNG)) as request:
+            uri = self.plugin.moonraker_thumbnail("http://h", None, "a.gcode")
+        self.assertTrue(uri.startswith("data:image/png;base64,"))
+        self.assertEqual(request.call_count, 1)
+        self.assertEqual(request.call_args.args[0].full_url, "http://h/server/files/gcodes/small.png")
+
+    def _http_thumbnail(self, backend, filename, response):
+        meta = {"result": {"thumbnails": [{"relative_path": "preview.png"}]},
+                "thumbnail": "preview.jpg"}
+        with mock.patch.object(self.plugin, "_get_json", return_value=meta), \
+             mock.patch.object(self.plugin, "_urlopen_no_redirect", return_value=response):
+            if backend == "moonraker":
+                return self.plugin.moonraker_thumbnail("http://h", None, filename)
+            return self.plugin.octoprint_thumbnail("http://h", None, None, filename)
+
+    def test_http_thumbnails_detect_image_format(self):
+        for backend in ("moonraker", "octoprint"):
+            for name, raw, mime in (("png", self.PNG, "png"), ("jpeg", self.JPEG, "jpeg"),
+                                    ("text", b"thumbnail unavailable", None),
+                                    ("truncated-png", self.PNG[:-12], None),
+                                    ("truncated-jpeg", self.JPEG[:-2], None)):
+                with self.subTest(backend=backend, image=name):
+                    url = self._http_thumbnail(backend, name + ".gcode", io.BytesIO(raw))
+                    expected = ("data:image/" + mime + ";base64," + base64.b64encode(raw).decode("ascii")
+                                if mime else "")
+                    self.assertEqual(url, expected)
+
+    def test_http_thumbnails_skip_oversize_body(self):
+        limit = 1024 * 1024
+        for backend in ("moonraker", "octoprint"):
+            with self.subTest(backend=backend):
+                response = io.BytesIO(self.PNG + bytes(limit))
+                with mock.patch.object(response, "read", wraps=response.read) as read:
+                    self.assertEqual(self._http_thumbnail(backend, "job.gcode", response), "")
+                read.assert_called_once_with(limit + 1)
 
 
 class SharedJobStatsTest(unittest.TestCase):
@@ -4412,6 +4466,17 @@ class SharedJobStatsTest(unittest.TestCase):
                                "virtual_sdcard": {"progress": 0.02}})
         self.assertIsNone(huge["remaining_seconds"])
 
+    def test_moonraker_ignores_invalid_progress_before_rounding(self):
+        for raw, expected in ((0.42, 42), (float("nan"), None), (float("inf"), None),
+                              (-0.001, None), (1.001, None)):
+            with self.subTest(raw=raw):
+                status = self.moonraker({
+                    "print_stats": {"state": "printing", "filename": "job.gcode"},
+                    "display_status": {"progress": raw},
+                })
+                self.assertEqual((status["online"], status["filename"], status["progress"]),
+                                 (True, "job.gcode", expected))
+
     def octoprint(self, job):
         def fake(url, ctx, headers=None, timeout=None):
             if url.endswith("/api/printer"):
@@ -4435,6 +4500,17 @@ class SharedJobStatsTest(unittest.TestCase):
         job["progress"]["printTimeLeft"] = 90
         job["state"] = "Operational"
         self.assertIsNone(self.octoprint(job)["remaining_seconds"])
+
+    def test_octoprint_ignores_invalid_progress_without_losing_job_details(self):
+        for raw, expected in ((42.4, 42), (float("nan"), None), (float("inf"), None),
+                              (-0.1, None), (100.1, None)):
+            with self.subTest(raw=raw):
+                status = self.octoprint({
+                    "state": "Printing", "job": {"file": {"name": "job.gcode"}},
+                    "progress": {"completion": raw, "printTimeLeft": 90},
+                })
+                self.assertEqual((status["filename"], status["remaining_seconds"], status["progress"]),
+                                 ("job.gcode", 90, expected))
 
     def test_public_status_unifies_seconds_into_minutes_for_all_backends(self):
         public = self.plugin.public_status({"remaining_seconds": 4500, "layer": 3, "total_layers": 9})
@@ -7243,6 +7319,20 @@ class PrintFarmP0SecurityRegressionTest(unittest.TestCase):
         oversized = _FakeSock(b"\x30\x81\x80\x80\x01")
         with self.assertRaisesRegex(ValueError, "exceeds limit"):
             self.plugin._mqtt_read_packet(oversized, time.monotonic() + 2.0)
+
+    def test_mqtt_read_does_not_extend_deadline_for_short_remaining_time(self):
+        sock = mock.Mock()
+        sock.recv.return_value = b"data"
+        with mock.patch.object(self.plugin.time, "monotonic", side_effect=[0.95, 0.99]):
+            self.assertEqual(self.plugin._recv_exact(sock, 4, 1.0), b"data")
+        self.assertAlmostEqual(sock.settimeout.call_args.args[0], 0.05)
+
+    def test_mqtt_read_rejects_final_chunk_at_deadline(self):
+        sock = mock.Mock()
+        sock.recv.return_value = b"data"
+        with mock.patch.object(self.plugin.time, "monotonic", side_effect=[0.95, 1.0]):
+            with self.assertRaises(TimeoutError):
+                self.plugin._recv_exact(sock, 4, 1.0)
 
     def test_legacy_multipart_upload_generates_collision_free_boundary(self):
         captured = []
