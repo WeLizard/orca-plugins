@@ -1,0 +1,17 @@
+name: Publish FHSL Hard Surface to Orca Cloud
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    if: startsWith(github.event.release.tag_name, 'fhsl-hard-surface-v')
+    uses: ./.github/workflows/publish-fhsl-orcacloud.yml
+    with:
+      pack: fhsl-hard-surface
+      publish-url: https://api.orcaslicer.com/api/v1/plugin-publish/plugins/39e01610-37b6-43e5-a950-bf5b40f1348b/releases

@@ -18,7 +18,15 @@ def test_orcacloud_publish_uses_only_the_connected_release_event() -> None:
     assert "github.event.release.tag_name" in publish
     assert "startsWith(github.event.release.tag_name, 'print-farm-v')" in publish
     assert 'expected_tag = f"print-farm-v{version}"' in publish
-    assert "https://api.orcaslicer.com/api/v1/plugin-publish/plugins/" in publish
+    assert (
+        "https://api.orcaslicer.com/api/v1/plugin-publish/plugins/"
+        "3d30ee0c-24ba-435e-ae23-6bbc76d8e949/releases"
+    ) in publish
+    assert "audience=orcacloud" in publish
+    assert "ref: ${{ github.sha }}" in publish
+    assert '"plugins/print-farm/description.md"' in publish
+    assert '"description": description' in publish
+    assert '"description_path": description_path' in publish
     assert "https://api.orcaslicer.com/api/v1/plugin-publish/releases" not in publish
     assert "'print-farm-v*'" in release
     assert 'expected_tag = f"print-farm-v{version}"' in release

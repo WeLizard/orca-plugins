@@ -35,7 +35,10 @@ staged package also keeps the standalone JSON files for review and translation.
    the matching draft GitHub release and uploads the verified assets.
 5. After checking the draft assets, publish that GitHub release through the
    owner's authenticated session. The resulting `release.published` event
-   starts the connected Orca Cloud trusted-publishing workflow.
+   starts [Print Farm's Orca Cloud workflow](../../.github/workflows/publish-orcacloud.yml).
+   It sends the verified wheel, changelog and [description.md](description.md)
+   from the release commit to the connected listing. The file replaces the
+   listing description on each release.
 6. Verify the GitHub release, Orca Cloud card and downloadable wheel before
    announcing the update.
 

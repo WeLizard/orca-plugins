@@ -21,7 +21,8 @@ Each plugin lives in its own directory under `plugins/`:
     * [Hard Surface](plugins/fhsl-hard-surface/) — 53 height maps.
     * [Nature & Organics](plugins/fhsl-nature-organics/) — 38 height maps.
     * [Textiles & Materials](plugins/fhsl-textiles-materials/) — 48 height maps.
-    Their prefixed GitHub tags build one pack per draft release.
+    Each pack's prefixed GitHub tag builds one draft release. Publishing that release
+    starts the pack's own Orca Cloud workflow.
 
 Every plugin directory owns its runtime source, version, `README.md`,
 `description.md`, `CHANGELOG.md`, package builder, tests and publishing notes.
@@ -48,8 +49,23 @@ beta maturity in the listing text instead of the version field.
 Print Farm and the FHSL packs each use their own tag prefix and Orca Cloud Release workflow URL. Print Farm
 uses `print-farm-vX.Y.Z`. FHSL uses `fhsl-hard-surface-vX.Y.Z`,
 `fhsl-nature-organics-vX.Y.Z`, and `fhsl-textiles-materials-vX.Y.Z`.
+When the owner publishes a stable GitHub Release, GitHub OIDC authenticates
+the workflow and Orca Cloud updates the listing from that release's checked
+wheel, changelog and plugin `description.md`. Edit the repository file to
+change the description for future releases.
+See [Orca Cloud's GitHub publishing guide](https://cloud.orcaslicer.com/wiki/#publish-from-github).
 BumpMesh keeps its own manual publishing kit and instructions
 until CNC Kitchen decides whether to take over the integration.
+
+The release console discovers projects under `plugins/<slug>/`. Each package
+declares its distribution and version in `pyproject.toml`. By convention its
+builder is `build_package.py`, the build workflow is `release-<slug>.yml`,
+and `publish-<slug>-orcacloud.yml` routes published `<slug>-vX.Y.Z` releases
+to that plugin's Orca Cloud listing. The workflows live in `.github/workflows/`.
+A custom builder or shared workflow can be declared in the package's
+`[tool.orca-release]` table. See the FHSL packages for a shared builder with
+arguments. Checkouts with an unfinished release configuration also appear in
+the menu with the missing requirement.
 
 ## FHSL builds and diagnostics
 

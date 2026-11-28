@@ -20,6 +20,11 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       RELEASE_TAG: ${{ github.event.release.tag_name }}
     steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
       - name: Prepare Print Farm release
         shell: bash
         run: |
@@ -148,8 +153,15 @@ jobs:
           if len(encoded) > 4000:
               changelog = encoded[:4000].decode("utf-8", errors="ignore").rstrip()
 
+          description_path = "plugins/print-farm/description.md"
+          description = Path(description_path).read_text(encoding="utf-8")
           Path(metadata_path).write_text(
-              json.dumps({"version": version, "changelog": changelog}),
+              json.dumps({
+                  "version": version,
+                  "changelog": changelog,
+                  "description": description,
+                  "description_path": description_path,
+              }),
               encoding="utf-8",
           )
           PY
@@ -181,3 +193,5 @@ jobs:
             echo "Orca Cloud rejected Print Farm (HTTP $status)." >&2
             exit 1
           fi
+          jq -c --arg status "$status" \
+            '{status: $status, version, level: .security.level}' response.json

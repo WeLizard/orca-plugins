@@ -18,3 +18,9 @@ py-modules = ["printers_plugin"]
 # PEP 723 `# version` comment matches.
 [tool.setuptools.dynamic]
 version = { attr = "printers_plugin.PLUGIN_VERSION" }
+
+[tool.orca-release]
+name = "Print Farm"
+build-workflow = ".github/workflows/release-printers.yml"
+publish-workflow = ".github/workflows/publish-orcacloud.yml"
+download-id = "print_farm"

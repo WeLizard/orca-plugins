@@ -1,8 +1,14 @@
-name: Publish FHSL texture packs to Orca Cloud
+name: Publish a verified FHSL texture pack
 
 on:
-  release:
-    types: [published]
+  workflow_call:
+    inputs:
+      pack:
+        type: string
+        required: true
+      publish-url:
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -14,15 +20,18 @@ concurrency:
 
 jobs:
   publish:
-    if: >-
-      startsWith(github.event.release.tag_name, 'fhsl-hard-surface-v') ||
-      startsWith(github.event.release.tag_name, 'fhsl-nature-organics-v') ||
-      startsWith(github.event.release.tag_name, 'fhsl-textiles-materials-v')
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
       RELEASE_TAG: ${{ github.event.release.tag_name }}
+      EXPECTED_PACK: ${{ inputs.pack }}
+      PUBLISH_URL: ${{ inputs.publish-url }}
     steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
       - name: Verify the released texture pack
         shell: bash
         run: |
@@ -33,10 +42,14 @@ jobs:
           fi
           pack="${BASH_REMATCH[1]}"
           version="${BASH_REMATCH[3]}"
+          if [[ "$pack" != "$EXPECTED_PACK" ]]; then
+            echo "Release tag does not match this texture pack." >&2
+            exit 1
+          fi
           case "$pack" in
-            fhsl-hard-surface) url="https://api.orcaslicer.com/api/v1/plugin-publish/plugins/39e01610-37b6-43e5-a950-bf5b40f1348b/releases"; name="Hard Surface" ;;
-            fhsl-nature-organics) url="https://api.orcaslicer.com/api/v1/plugin-publish/plugins/36c49e1e-b7f5-46ce-9f43-16b4e72fb55c/releases"; name="Nature & Organics" ;;
-            fhsl-textiles-materials) url="https://api.orcaslicer.com/api/v1/plugin-publish/plugins/3d6d63b7-bee0-4b14-bbd1-4f977e4dbaa5/releases"; name="Textiles & Materials" ;;
+            fhsl-hard-surface) name="Hard Surface" ;;
+            fhsl-nature-organics) name="Nature & Organics" ;;
+            fhsl-textiles-materials) name="Textiles & Materials" ;;
           esac
           suffix="${pack#fhsl-}"
           distribution="filamenthub_surface_${suffix//-/_}"
@@ -48,7 +61,7 @@ jobs:
           gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
             --pattern "$wheel" --pattern SHA256SUMS --dir "$release_dir"
 
-          python - "$release_dir" "$wheel" "$distribution" "$version" "$name" <<'PY'
+          python - "$release_dir" "$wheel" "$distribution" "$version" "$name" "$pack" <<'PY'
           import hashlib
           import json
           import os
@@ -58,7 +71,7 @@ jobs:
           from zipfile import ZipFile
 
           root = Path(sys.argv[1])
-          wheel, distribution, version, name = sys.argv[2:]
+          wheel, distribution, version, name, pack = sys.argv[2:]
           release = json.loads((root / "release.json").read_text(encoding="utf-8"))
           if release["tagName"] != os.environ["RELEASE_TAG"] or release["isDraft"] or release["isPrerelease"]:
               raise SystemExit("Expected the matching published stable GitHub release")
@@ -75,15 +88,22 @@ jobs:
           if heading.rstrip() != f"# FHSL — {name} {version}" or not notes.strip():
               raise SystemExit("Release notes do not match the texture pack and version")
           changelog = notes.strip().encode("utf-8")[:4000].decode("utf-8", errors="ignore").rstrip()
+          description_path = f"plugins/{pack}/description.md"
+          description = Path(description_path).read_text(encoding="utf-8")
           (root / "metadata.json").write_text(
-              json.dumps({"version": version, "changelog": changelog}), encoding="utf-8",
+              json.dumps({
+                  "version": version,
+                  "changelog": changelog,
+                  "description": description,
+                  "description_path": description_path,
+              }),
+              encoding="utf-8",
           )
           PY
 
           {
             echo "PLUGIN_FILE=$release_dir/$wheel"
             echo "METADATA_FILE=$release_dir/metadata.json"
-            echo "PUBLISH_URL=$url"
           } >> "$GITHUB_ENV"
 
       - name: Publish the verified texture pack
@@ -107,3 +127,5 @@ jobs:
             echo "Orca Cloud rejected the texture pack (HTTP $status)." >&2
             exit 1
           fi
+          jq -c --arg status "$status" \
+            '{status: $status, version, level: .security.level}' response.json

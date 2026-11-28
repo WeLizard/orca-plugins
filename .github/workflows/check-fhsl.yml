@@ -9,6 +9,8 @@ on:
       - 'tools/inspect_fhsl.py'
       - 'tests/test_fhsl*.py'
       - '.github/workflows/*fhsl.yml'
+      - '.github/workflows/publish-fhsl*-orcacloud.yml'
+      - '.github/workflows/publish-orcacloud.yml'
   pull_request:
     paths:
       - 'plugins/fhsl-*/**'
@@ -16,6 +18,8 @@ on:
       - 'tools/inspect_fhsl.py'
       - 'tests/test_fhsl*.py'
       - '.github/workflows/*fhsl.yml'
+      - '.github/workflows/publish-fhsl*-orcacloud.yml'
+      - '.github/workflows/publish-orcacloud.yml'
 
 permissions:
   contents: read

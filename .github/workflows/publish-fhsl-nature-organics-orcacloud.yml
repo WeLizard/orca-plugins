@@ -1,0 +1,17 @@
+name: Publish FHSL Nature & Organics to Orca Cloud
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    if: startsWith(github.event.release.tag_name, 'fhsl-nature-organics-v')
+    uses: ./.github/workflows/publish-fhsl-orcacloud.yml
+    with:
+      pack: fhsl-nature-organics
+      publish-url: https://api.orcaslicer.com/api/v1/plugin-publish/plugins/36c49e1e-b7f5-46ce-9f43-16b4e72fb55c/releases

@@ -14,5 +14,8 @@ In Orca Cloud, open **Edit plugin > GitHub publishing** for this existing
 texture pack and connect `WeLizard/orca-plugins`.
 
 Verify the exact wheel in OrcaSlicer and check the draft release assets before
-publishing the GitHub Release. The publish workflow checks the tag, wheel and
-checksum before sending this pack to its Orca Cloud listing.
+publishing the stable GitHub Release.
+[This pack's Orca Cloud workflow](../../.github/workflows/publish-fhsl-hard-surface-orcacloud.yml)
+checks the tag, wheel and checksum before sending the wheel, changelog and
+[description.md](description.md) from the release commit to the connected
+listing. The file replaces the listing description on each release.

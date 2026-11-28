@@ -1,0 +1,17 @@
+name: Publish FHSL Textiles & Materials to Orca Cloud
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    if: startsWith(github.event.release.tag_name, 'fhsl-textiles-materials-v')
+    uses: ./.github/workflows/publish-fhsl-orcacloud.yml
+    with:
+      pack: fhsl-textiles-materials
+      publish-url: https://api.orcaslicer.com/api/v1/plugin-publish/plugins/3d6d63b7-bee0-4b14-bbd1-4f977e4dbaa5/releases
