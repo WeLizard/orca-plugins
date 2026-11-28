@@ -25,4 +25,5 @@ texture-count = 48
 builder = "tools/fhsl_package.py"
 builder-args = ["--plugin", "fhsl-textiles-materials"]
 build-workflow = ".github/workflows/release-fhsl.yml"
+ci-workflow = ".github/workflows/check-fhsl.yml"
 release-inputs = [".github/workflows/publish-fhsl-orcacloud.yml", "tools/requirements-fhsl.txt"]
