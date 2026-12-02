@@ -730,7 +730,7 @@ def test_the_wheel_is_one_module_that_works_without_the_source_folder(tmp_path):
     host = FakeHost(language="zh_CN", presets=PRESETS, storage=tmp_path / "storage")
     (tmp_path / "storage").mkdir()
     module = load_module(host, unpacked / "creality_connect_plugin.py")
-    assert module._EMBEDDED_ASSETS and set(module._EMBEDDED_LOCALES) == {"en", "ru", "zh_CN"}
+    assert module._EMBEDDED_ASSETS and set(module._EMBEDDED_LOCALES) == set(module.ORCA_UI_LOCALES)
     assert 'id="cc-config-boot">' in module.CrealityConnectScreen().get_config_ui()
     screen = host.load_plugin()
     page = screen.get_ui()

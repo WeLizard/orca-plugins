@@ -17,4 +17,10 @@ python dev_preview.py --language <locale> --printing
 
 The first command reports missing or extra keys and broken placeholders. The second opens the screen in a browser with an emulated printer.
 
-Simplified Chinese is a machine translation and has not been reviewed by a native speaker. Corrections are welcome.
+There is a catalog for each of the 23 interface languages of OrcaSlicer 2.5 (`localization/i18n` in OrcaSlicer's sources): Basque, Catalan, Chinese (Simplified and Traditional), Czech, Dutch, English, French, German, Hungarian, Italian, Japanese, Korean, Lithuanian, Polish, Portuguese (Brazil), Russian, Spanish, Swedish, Thai, Turkish, Ukrainian and Vietnamese. The plugin follows OrcaSlicer's interface language and shows English for any language it does not know.
+
+Use the words OrcaSlicer and Creality use in your language for the printer, the CFS, filament and print settings. Buttons follow OrcaSlicer's form for your language: in Catalan, for example, the infinitive ("Desar", "Imprimir").
+
+The screen must fit a narrow side panel about 400 pixels wide. Labels inside a CFS slot are the tightest: "Feeding" and "Unnamed" get about ten characters. Check your language at that width with the preview.
+
+The catalogs other than English are machine translations and have not been reviewed by native speakers; corrections are welcome.

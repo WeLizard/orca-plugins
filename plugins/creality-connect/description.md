@@ -1,44 +1,71 @@
-The screen of a Creality printer inside OrcaSlicer, for printers on stock firmware: K1, K1C, K1 Max, K2 Plus with a CFS and the Ender-3 V3 family.
+Creality Connect puts the screen of your Creality printer inside OrcaSlicer: watch the print, the camera and the CFS, and send a sliced file to the right slots without leaving the slicer. For stock firmware on the K1, K1C, K1 Max, K2 Plus with a CFS and the Ender-3 V3 family. It talks to the printer over your local network and needs no cloud account.
 
-It shows the print state and progress, filament used in metres and estimated grams, nozzle, bed and chamber temperatures with a chart, the head position, the fans, the slots of the CFS with their colours and reported remaining filament, the files on the printer with their pictures, past prints, timelapse videos and the camera.
+![Creality Connect: your Creality printer's screen inside OrcaSlicer](media/cover.jpg)
 
-From the screen you can upload a G-code file, start, pause and stop a print, exclude an object from the current print, set the nozzle and bed temperature, load and unload filament from a CFS slot and delete a file: each of these asks you to confirm first. Object exclusion requires the printer to report the named objects in the active job. The current object and the last remaining object are protected. The light, the fans, the print speed, homing and moving the head act at once, as on the printer's own screen. The head moves and filament is fed only while no print runs.
+> **OrcaSlicer asks for permission.** One prompt at install covers background work: answer Yes, or the plugin does not load. OrcaSlicer then asks once for each printer address you connect to.
 
-To print through the CFS, upload the sliced file with "Upload G-code" and choose "Print through the CFS". The screen reads the filaments the file was sliced for and offers a CFS slot for each: the same material in the nearest colour first. You can change any of them before the print starts.
+## What you can do
 
-The screen has three looks, each with its own layout:
+![Creality Connect in OrcaSlicer: the current print, the camera and two CFS units](media/creality-print.png)
 
-- **Creality Print:** camera and the current print on the left; temperatures, light, fans and the print speed modes on the right, with tabs for filament, XYZ control, files, history and timelapses.
-- **Mainsail:** a side menu of pages (dashboard, G-code files, history, timelapses, console) and a two-column dashboard with status, toolhead, fans and light, camera, temperatures with a chart and the CFS.
-- **Fluidd:** an icon rail and three columns of cards that fold away; the toolhead moves by rows of distances per axis.
+- **Follow the print.** Progress, layers, times, filament used, nozzle, bed and chamber temperatures with a chart. Pause, stop and heater changes ask first; light, fans and speed act at once, as on the printer's screen.
+- **See the CFS.** Every slot with its colour, material, remaining percentage and the slot that feeds. Open a slot to edit colour, material, brand, name, temperatures and Pressure Advance, from the printer's catalog, an OrcaSlicer preset or by hand. Rescan a slot's RFID tag; the printer may move filament to read it.
+- **Print through the CFS.** Upload a sliced file and choose a slot for each of its filaments. The same material in the nearest colour is offered first.
+- **Exclude an object** that has failed while the rest keeps printing.
+- **Files, history and timelapses.** Start or delete files on the printer, search past prints, watch timelapse videos in the plugin's player.
+- **Camera.** Press Show to start the printer's WebRTC or MJPEG stream.
 
-The Mainsail and Fluidd looks have a G-code console. It sends one command a line from a fixed list: moving and homing (G0, G1, G28, G90, G91), extruder mode and motors off (M82, M83, M84, M18), heater targets (M104, M109, M140, M190), fans (M106, M107), speed and flow (M220, M221). Moving, homing, waiting heaters and the motors are refused while a print runs or is paused; heating stops at the printer's own limit. Any other command is refused with the reason, and the plugin checks every line again before it reaches the printer. The printer's answers are not shown in the console.
+![Edit a CFS slot](media/cfs-slot-editor.png)
 
-### What the plugin does on your computer and network
+![Choose a slot for each filament before the print starts](media/send-with-cfs-slots.png)
 
-- **Reads the name, the connection type and the address of your printer profiles.** This is how it lists your Creality printers. It reads no keys and no passwords.
-- **Provides the `Creality Connect CFS` printer agent** (`creality-connect-cfs`). When selected in the printer preset, it reads spool data over the local status channel and reports material types and colours for OrcaSlicer filament sync, matching current project preset IDs. To set it up, run ▶ Set up CFS synchronization in Plugins and confirm the shown profile and printer. This changes only `printer_agent` in the active CrealityPrint profile, is cancelled if the profile changes, and is not saved; save the profile yourself. An already assigned agent is left unchanged; success means assigned, not connected.
-- **Connects to the printer you chose.** The plugin reads its status on port 9999. The screen uses the printer's web address (port 80, or the port in its address) for uploads, file pictures and timelapse playback. When you press Show on the camera card, it connects to the printer's WebRTC endpoint on port 8000 or its MJPEG stream on port 8080.
-- **Checks the selected printer's services on request.** Advanced settings store optional camera and port overrides per printer. Pressing Check connection tests the configured status, HTTP, camera and Moonraker ports on that printer.
-- **Updates a spool's parameters on request.** Saving a writable card while the printer is idle sends the edited colour, material details, temperature range or Pressure Advance to that printer and waits for its response. The editor offers material types, brands and names from the printer's LAN catalog, the current spool and visible compatible OrcaSlicer presets, plus manual entry. From Orca presets it reads only name, type, vendor and recognized temperature ranges; the saved Device page uses the LAN catalog and manual entry.
-- **Rescans an RFID tag on request.** Each CFS slot has its own button. After confirmation, it sends one refreshBox request for that box and slot; the printer may move filament to read the tag. The global spool refresh remains separate. A normal slot-list update does not count as scan completion. On timeout the pending scan stays locked until a terminal printer reply and fresh slot list, or reconnect.
-- **Removes print history entries on request.** After confirmation, it sends the selected record's identifier to the connected printer and reads the refreshed history. The original G-code file is kept.
-- **Reads print objects on request.** Pressing Exclude object asks for the active job's object list over the existing connection. The selected name is sent to that printer only after you confirm it.
-- **Starts the local camera on request.** The browser sends its full WebRTC offer to the saved printer through the local Python signaling bridge; WebRTC media and UDP connect directly between browser and printer. One compatibility retry is possible only after a readable HTTP response: with one `.local` candidate after an answer without video packets, or a different H.264 offer after rejection or decode failure. No response or a CORS block means no retry. No extra socket, probe or STUN server is used; diagnostics omit printer IP and SDP and allow at most two attempts.
-- **Can open the printer's built-in camera page.** After confirmation, **Printer player** opens the configured WebRTC port (default 8000) in a sandboxed iframe. The vendor page may contact Google STUN; the plugin cannot read it, and page load does not confirm video. Stop, 60 seconds hidden or pagehide releases its resources; resume is manual.
-- **Handles OrcaSlicer native Send and Print requests.** Enable **Preferences → Developer → Experimental Features → Use printer agents instead of print hosts** and select **Creality Connect CFS** (`creality-connect-cfs`); slot sync does not need this global option. OrcaSlicer passes the exact job file. Its first `fs_read` may ask permission; allow it, then retry Send. For 3MF, only the selected plate G-code is read and sent. Send only uploads; OrcaSlicer Print authorizes one start after upload confirmation and a fresh file list. CFS needs slot mapping. The manual Upload G-code form remains. Cancelling after start cannot stop the printer. Native job handling starts no child process or cloud service. Older `file://` Device links are legacy. Device(Web)/Printer(Web), the plugin tab and OrcaSlicer’s native Device monitor remain separate.
-- **Estimates consumed filament weight.** If the printer's file list lacks the sliced length and weight, the Creality Connect tab makes a bounded background read of the active G-code's first or last 64 KiB from the selected printer's web address. It keeps only the length and weight totals in memory.
-- **Uses background work only as needed:** one status thread while the screen is open and a separate thread for a requested video download. Camera RTC/MJPEG stop after 60 seconds hidden or on pagehide; resume is manual.
-- **Keeps plugin data in its own folder** inside OrcaSlicer's data: settings, the tab icon and downloaded timelapses. The Device page is served separately over local HTTP.
-- **Serves the Device page over local HTTP.** While active, the server binds only to `127.0.0.1`, starts on Device URL request and restores its saved port after plugin restart. The secret-free URL is copied once to Web Interface; keep the printer IP in Hostname / IP / URL. OrcaSlicer may request permission to listen locally; denial affects only this page, not native Send. If the port is busy, retry or confirm a new address; a new port changes every Device URL, so update Web Interface in each affected profile. This is not a full proxy: browser status/files/commands/multipart/MJPEG go directly to the printer; only camera signaling uses the Python bridge with its saved target. WebRTC UDP remains between browser and printer. Camera mode/ports are read-only here; edit in Creality Connect → Settings → Advanced. No external-IP listener or site proxy.
-- **Offers a window action in Plugins.** Disable the plugin's Pages capability to hide its tab and use the window action. Under Config, you can choose the opening look and copy the connected printer's Device tab address.
+![Exclude one object and keep printing the others](media/exclude-object.png)
 
-### Why OrcaSlicer asks for permissions
+![Past prints with search and filters](media/history.png)
 
-At install, OrcaSlicer asks permission for background work. On first printer connection it asks permission to reach that printer. Opening the local Device page may separately ask permission for its `127.0.0.1` connection; denying this does not block native Send/Print. The first native Send may ask to read the exact SDK-provided job file (`fs_read`); allow it and retry Send. This does not upload or print the job.
+The camera and timelapse frames in these pictures are an example image.
 
-### Limits
+## Three looks
 
-- The native job path and current changes have not been checked on a physical printer; earlier wheels exposed bugs on a friend's K1C. Status and CFS reads were checked against captures from a real K1C. Commands follow community protocol descriptions, Creality Print requests or OrcaSlicer's Creality code as applicable.
-- A print through the CFS is started while uploading a file, and only for a file that names its filaments, as files sliced by OrcaSlicer do. A print started from the file list takes filament from the spool holder.
-- Only writable CFS slots can be edited, and editing is disabled while printing. The console accepts only the commands listed above.
+Pick the look you already know in the settings (the gear at the top right): **Creality Print**, **Mainsail** or **Fluidd**. Mainsail and Fluidd add pages for files, history, timelapses and a G-code console. Every look follows OrcaSlicer's light or dark mode and fits a narrow side panel.
+
+![The Mainsail look, dark](media/mainsail.png)
+
+![The Fluidd look, light](media/fluidd.png)
+
+![Settings: look, printer and the Device tab address](media/settings.png)
+
+![A narrow panel](media/narrow.png)
+
+## Getting started
+
+1. Install the plugin and allow background work.
+2. Your Creality printer profiles appear in the plugin's tab. Pick one, or type the printer's address.
+3. To send straight from OrcaSlicer, enable **Preferences → Developer → Experimental Features → Use printer agents instead of print hosts** and select the **Creality Connect CFS** agent. **Send** uploads; **Print** uploads and starts one print after the printer confirms the file. Slot sync alone does not need this option; **▶ Set up CFS synchronization** assigns the agent to the active profile after you confirm; save the profile yourself.
+
+The plugin opens as a tab or a window. The settings can also create a local address for OrcaSlicer's Device tab.
+
+## What the plugin does on your computer and network
+
+- **Reads the name, connection type and address of your printer profiles** to list your Creality printers. It reads no keys and no passwords. From filament presets it reads only name, type, vendor and temperature ranges.
+- **Connects to the printer you chose.** Status on port 9999; uploads, file pictures and timelapse playback on its web address (port 80 or the port in the address). The camera uses WebRTC on port 8000 or MJPEG on port 8080, only after you press Show. Advanced settings keep optional port and camera overrides per printer; Check connection tests them.
+- **Sends commands only when you act:** upload, start, pause, stop, exclude, heaters, fans, light, speed, homing, moving, loading filament, deleting a file or a history entry (the G-code file stays), saving a slot, rescanning an RFID tag. Moving and loading wait until no print runs. The console accepts only G0, G1, G28, G90, G91, M82, M83, M84, M18, M104, M109, M140, M190, M106, M107, M220 and M221, refuses moves, homing, waiting heaters and motors during a print, and checks every line again.
+- **Native Send and Print:** OrcaSlicer passes the exact job file (its first `fs_read` may ask permission; allow it and send again). For 3MF only the selected plate's G-code is read and sent. Cancelling after the start cannot stop the printer.
+- **Estimates filament weight:** if the printer's file list has no sliced length and weight, it reads the first or last 64 KiB of the active G-code from the printer and keeps only the totals in memory.
+- **Camera:** the browser sends its WebRTC offer to the saved printer through the plugin's local signaling bridge; video goes directly between browser and printer, with no STUN server and at most one compatibility retry. **Printer player** opens the printer's own camera page in a sandboxed frame after you confirm; that page may contact Google STUN. Players stop after 60 seconds hidden.
+- **Background work only where needed:** one status thread while the screen is open, one thread for a requested video download.
+- **Keeps its data in its own folder** inside OrcaSlicer's data: settings, the tab icon and downloaded timelapses.
+- **Device page over local HTTP, on request:** a server bound only to `127.0.0.1` serves the page for OrcaSlicer's Device tab and keeps its port after a restart. OrcaSlicer may ask to allow listening locally; refusing affects only this page. Printer traffic from that page goes directly to the printer; nothing is reachable from outside your computer.
+- **Starts no other program and uses no cloud service.**
+
+## Limits
+
+- Status and CFS reading were checked against captures from a real K1C. Earlier test builds ran on a K1C and the problems found there were fixed; this version has not yet been tried on a physical printer. Commands follow public protocol descriptions and OrcaSlicer's own Creality code.
+- The K1 Max, K2 Plus and Ender-3 V3 have not been tried on a physical printer; the K2 Plus and Ender-3 V3 were tested against an emulator. CFS 2 has not been tested.
+- A print through the CFS starts while uploading, for files that name their filaments, as OrcaSlicer's do. A print started from the file list takes filament from the spool holder.
+- Slots can be edited only when the printer allows writing and no print runs.
+- The interface is translated into all 23 languages of OrcaSlicer. The translations are machine-made and not yet reviewed by native speakers.
+
+Source, issues and translations: https://github.com/WeLizard/orca-plugins/tree/main/plugins/creality-connect
+
+Creality Connect is not affiliated with, endorsed by or sponsored by Creality, Mainsail or Fluidd. Printer names are used only to describe compatibility. The Creality Print, Mainsail and Fluidd looks follow the layouts of those interfaces and contain no code from them; the names and logos belong to their owners.

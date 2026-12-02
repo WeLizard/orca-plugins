@@ -78,6 +78,9 @@ def serve(args):
     spec.loader.exec_module(module)
     module.CC_WS_PORT = printer.ws_port
     screen = host.load_plugin()
+    # The real host calls on_load after loading; it reads the interface language
+    # here, on the main thread, where app_info is allowed.
+    screen.on_load()
     lock = threading.Lock()
     # Only the copy of the page loaded last talks to the plugin, as in OrcaSlicer's tab.
     # Each copy gets its own queue, so a request left waiting by an older copy takes nothing.

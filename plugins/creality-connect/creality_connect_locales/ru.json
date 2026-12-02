@@ -79,7 +79,7 @@
   "cfs_humidity": "влажность {value}%",
   "cfs_temperature": "Температура CFS",
   "cfs_title": "CFS {number}",
-  "cfs_unknown_material": "Не опознан",
+  "cfs_unknown_material": "Без имени",
   "col_duration": "Длительность",
   "col_name": "Название",
   "col_result": "Итог",

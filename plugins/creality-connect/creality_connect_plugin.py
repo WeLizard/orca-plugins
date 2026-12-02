@@ -1130,7 +1130,7 @@ class _CrealityScreen:
         self._refresh_screen()
 
     def _refresh_screen(self):
-        self._language = host_language()
+        self._language = host_language(self._language)
         self._settings = load_settings(storage_dir())
         self._legacy_device_page()
 
