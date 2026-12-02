@@ -43,7 +43,16 @@ Pick the look you already know in the settings (the gear at the top right): **Cr
 2. Your Creality printer profiles appear in the plugin's tab. Pick one, or type the printer's address.
 3. To send straight from OrcaSlicer, enable **Preferences → Developer → Experimental Features → Use printer agents instead of print hosts** and select the **Creality Connect CFS** agent. **Send** uploads; **Print** uploads and starts one print after the printer confirms the file. Slot sync alone does not need this option; **▶ Set up CFS synchronization** assigns the agent to the active profile after you confirm; save the profile yourself.
 
-The plugin opens as a tab or a window. The settings can also create a local address for OrcaSlicer's Device tab.
+The plugin opens as a tab or a window.
+
+## Show it on OrcaSlicer's Device tab
+
+The same screen can open on OrcaSlicer's own **Device** tab, in place of the printer's web page:
+
+1. In the Creality Connect tab, pick the printer, open the gear and press **Get address**. Allow the local connection if OrcaSlicer asks.
+2. Copy the `http://127.0.0.1:…` address that appears.
+3. Open the printer's connection settings in OrcaSlicer (the edit button next to the printer) and paste the address into **Device UI / Web Interface**. Leave the printer's IP in **Hostname / IP / URL** as it is. Save.
+4. Open the **Device** tab. Creality Connect must stay active while you use it.
 
 ## What the plugin does on your computer and network
 
