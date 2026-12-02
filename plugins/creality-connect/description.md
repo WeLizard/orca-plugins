@@ -29,15 +29,13 @@ The camera and timelapse frames in these pictures are an example image.
 
 ## Three looks
 
-Pick the look you already know in the settings (the gear at the top right): **Creality Print**, **Mainsail** or **Fluidd**. Mainsail and Fluidd add pages for files, history, timelapses and a G-code console. Every look follows OrcaSlicer's light or dark mode and fits a narrow side panel.
+Pick the look you already know in the settings (the gear at the top right): **Creality Print**, **Mainsail** or **Fluidd**. Mainsail and Fluidd add pages for files, history, timelapses and a G-code console. Every look follows OrcaSlicer's light or dark mode.
 
 ![The Mainsail look, dark](media/mainsail.png)
 
 ![The Fluidd look, light](media/fluidd.png)
 
 ![Settings: look, printer and the Device tab address](media/settings.png)
-
-![A narrow panel](media/narrow.png)
 
 ## Getting started
 

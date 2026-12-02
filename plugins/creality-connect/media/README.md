@@ -10,7 +10,7 @@ Every screenshot is the plugin's real screen, taken by `capture_media.py` in Mic
 python media/capture_media.py --media
 ```
 
-retakes `creality-print.png`, `mainsail.png`, `fluidd.png`, `cfs-slot-editor.png`, `send-with-cfs-slots.png`, `exclude-object.png`, `history.png`, `settings.png` and `narrow.png`. It replaces them only when no text on any screen is cut off or sticks out of its box. `--language <locale> --out <folder>` takes the same screens in another language for checking.
+retakes `creality-print.png`, `mainsail.png`, `fluidd.png`, `cfs-slot-editor.png`, `send-with-cfs-slots.png`, `exclude-object.png`, `history.png` and `settings.png`. It replaces them only when no text on any screen is cut off or sticks out of its box. `--language <locale> --out <folder>` takes the same screens in another language for checking.
 
 The camera and the timelapse player show `camera-example.jpg`, a drawing marked "Example picture" in its corner, because the emulator has no camera.
 

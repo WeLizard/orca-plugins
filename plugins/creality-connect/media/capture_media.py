@@ -39,7 +39,7 @@ EDGE = os.environ.get("CC_EDGE", "C:/Program Files (x86)/Microsoft/Edge/Applicat
 MEDIA_SHOTS = {
     "creality-print-light": "creality-print.png", "mainsail-dark": "mainsail.png", "fluidd-light": "fluidd.png",
     "cfs-slot-editor": "cfs-slot-editor.png", "send-with-cfs-slots": "send-with-cfs-slots.png",
-    "exclude-object": "exclude-object.png", "history": "history.png", "settings": "settings.png", "narrow-dark": "narrow.png",
+    "exclude-object": "exclude-object.png", "history": "history.png", "settings": "settings.png",
 }
 NAME = "k2plus.local"
 PORTS = {}  # printer port -> local emulator port
@@ -276,18 +276,6 @@ async def main(args):
                         await page.emulate_media(color_scheme=scheme)
                         await shot("%s-%s" % (name, scheme), full=True)
                     await page.set_viewport_size({"width": 1280, "height": 860})
-                await page.emulate_media(color_scheme="light")
-                await look("creality")
-                await cr_tab(0)
-
-                await page.set_viewport_size({"width": 400, "height": 1000})
-                for scheme in ("light", "dark"):
-                    await page.emulate_media(color_scheme=scheme)
-                    # Show the CFS units, with the print speed above them.
-                    await page.evaluate("document.querySelector('#cr-tabs').scrollIntoView({block: 'start'}); scrollBy(0, -260)")
-                    await shot("narrow-%s" % scheme)
-                    await shot("narrow-cfs-%s" % scheme, page.locator("#cr-tabs"))
-                await page.set_viewport_size({"width": 1280, "height": 860})
                 await page.emulate_media(color_scheme="light")
             finally:
                 (out / "report.json").write_text(json.dumps({"shots": report, "errors": errors}, indent=2), encoding="utf-8")

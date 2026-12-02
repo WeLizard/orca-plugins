@@ -21,6 +21,6 @@ There is a catalog for each of the 23 interface languages of OrcaSlicer 2.5 (`lo
 
 Use the words OrcaSlicer and Creality use in your language for the printer, the CFS, filament and print settings. Buttons follow OrcaSlicer's form for your language: in Catalan, for example, the infinitive ("Desar", "Imprimir").
 
-The screen must fit a narrow side panel about 400 pixels wide. Labels inside a CFS slot are the tightest: "Feeding" and "Unnamed" get about ten characters. Check your language at that width with the preview.
+Labels inside a CFS slot are the tightest: "Feeding" and "Unnamed" get about ten characters. Check your language with the preview.
 
 The catalogs other than English are machine translations and have not been reviewed by native speakers; corrections are welcome.
