@@ -197,6 +197,42 @@ def address_text(address):
     return name if port == CC_HTTP_PORT else "%s:%d" % (name, port)
 
 
+def may_reach(host):
+    """Ask OrcaSlicer whether the plugin may reach this printer, and wait for the answer.
+
+    OrcaSlicer judges a network call against the plugin's saved grants and asks the
+    person about a new host. Called on OrcaSlicer's UI thread, its prompt opens at once
+    and the call waits for Yes or No; on any other thread the call is refused straight
+    away and the prompt is queued, and every retry after a No asks again. This raises
+    the same check the connection will raise, for the same host, without a lookup and
+    without waiting on the network. False means the person refused.
+    """
+    try:
+        socket.getaddrinfo(host, None, type=socket.SOCK_STREAM, flags=socket.AI_NUMERICHOST)
+    except PermissionError:
+        return False
+    except (OSError, UnicodeError, ValueError):
+        pass
+    return True
+
+
+def open_tcp(host, port, timeout):
+    """Open a TCP connection to the printer by the name the person gave it.
+
+    OrcaSlicer checks ``http.client`` connections against the host name and covers the
+    address lookup and connect inside them, so one Yes for a name such as
+    ``k2plus.local`` also covers its address. A bare socket would be checked against the
+    resolved IP address and could ask a second time.
+    """
+    connection = http.client.HTTPConnection(host, port, timeout=timeout)
+    try:
+        connection.connect()
+        sock, connection.sock = connection.sock, None
+    finally:
+        connection.close()
+    return sock
+
+
 def probe_connection(host, http_port, options, connected_port=None):
     """Check the configured services of this printer in parallel, on request."""
     results = {}
@@ -244,7 +280,7 @@ def probe_connection(host, http_port, options, connected_port=None):
             channel.close()
 
     def mjpeg():
-        with socket.create_connection((host, options["mjpegPort"]), timeout=1.5):
+        with open_tcp(host, options["mjpegPort"], 1.5):
             return "reachable"
 
     def run(name, check):
@@ -1453,7 +1489,7 @@ class PrinterChannel:
 
     def open(self):
         try:
-            sock = socket.create_connection((self.host, self.port), timeout=self.connect_timeout)
+            sock = open_tcp(self.host, self.port, self.connect_timeout)
         except PermissionError as error:
             # OrcaSlicer has not been allowed to reach this host yet.
             raise ChannelError("permission", str(error)) from None

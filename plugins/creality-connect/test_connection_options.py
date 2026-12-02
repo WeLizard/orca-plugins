@@ -10,7 +10,7 @@ def test_advanced_settings_are_saved_for_the_selected_printer(host, monkeypatch)
     module = load_module(host)
     screen = module.CrealityConnectScreen()
     opened = []
-    monkeypatch.setattr(screen, "_open_session", lambda: opened.append(screen._settings["address"]))
+    monkeypatch.setattr(screen, "_open_session", lambda ask=False: opened.append(screen._settings["address"]))
     say(screen, {"type": "connect", "tag": 4, "address": "K1C.local:8080"})
     options = {"cameraMode": "mjpeg", "mjpegPort": 8001, "wsPort": 9999,
                "webrtcPort": 65536, "moonrakerPort": True, "other": "ignored"}
@@ -43,7 +43,7 @@ def test_tab_and_window_merge_settings_without_switching_one_another(host, monke
     module = load_module(host)
     tab, window = module.CrealityConnectScreen(), module.CrealityConnectLauncher()
     for screen in (tab, window):
-        monkeypatch.setattr(screen, "_open_session", lambda: None)
+        monkeypatch.setattr(screen, "_open_session", lambda ask=False: None)
         screen.get_ui()
     say(tab, {"type": "connect", "tag": 1, "address": "k1c.local"})
     say(window, {"type": "connect", "tag": 2, "address": "k2.local"})
@@ -61,7 +61,7 @@ def test_tab_and_window_merge_settings_without_switching_one_another(host, monke
 def test_probe_reply_uses_selected_address_and_current_page(host, monkeypatch):
     module = load_module(host)
     screen = module.CrealityConnectScreen()
-    monkeypatch.setattr(screen, "_open_session", lambda: None)
+    monkeypatch.setattr(screen, "_open_session", lambda ask=False: None)
     checks = []
     messages = []
     monkeypatch.setattr(screen, "_post", messages.append)

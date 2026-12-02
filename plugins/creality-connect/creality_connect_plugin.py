@@ -74,6 +74,7 @@ from creality_connect_driver import (
     history_ids,
     is_heartbeat,
     material_write_request,
+    may_reach,
     native_file_list,
     native_print_state,
     normalize_excluded_objects,
@@ -1118,6 +1119,8 @@ class _CrealityScreen:
         self._page_code = ""
         # Counts the page's connections, so a message of a connection it has left is dropped.
         self._tag = 0
+        # The printer the person refused in OrcaSlicer's prompt. Only Retry asks again.
+        self._refused = None
         self._timelapse_downloads = {}
         self._timelapse_downloads_lock = threading.Lock()
         self._camera_offer_lock = threading.Lock()
@@ -1380,10 +1383,20 @@ class _CrealityScreen:
         if session is not None:
             session.stop()
 
-    def _open_session(self):
+    def _open_session(self, ask=False):
         self._close_session()
         address = printer_address(self._settings["address"])
         if address is None:
+            return
+        if ask:
+            self._refused = None
+        # Page messages arrive on OrcaSlicer's UI thread, where its permission prompt opens
+        # at once and waits for the answer. Asking here, before the connection thread starts,
+        # gets a real Yes or No instead of a refusal and a queued prompt that every retry would
+        # repeat after a No. After a No the screen waits for Retry.
+        if self._refused == address[0] or not may_reach(address[0]):
+            self._refused = address[0]
+            self._post({"type": "link", "state": "denied", "reason": "", "tag": self._tag})
             return
         port = connection_options(self._settings, self._settings["address"])["wsPort"]
         session = PrinterSession(address[0], self._post_from, port=CC_WS_PORT if port == 9999 else port)
@@ -1508,14 +1521,16 @@ class _CrealityScreen:
                 self._post({"type": "bad_address"})
                 return
             self._store_settings({"address": address_text(address), "name": str(message.get("name") or "")[:120]})
-            self._open_session()
+            self._open_session(ask=True)
         elif kind == "disconnect":
             self._close_session()
+            self._refused = None
             self._store_settings({"address": "", "name": ""})
         elif kind == "alive":
             if session is not None and session.running():
                 session.keep_alive()
-            elif self._settings["address"] and (session is None or session.state != "denied"):
+            elif (self._settings["address"] and self._refused is None
+                  and (session is None or session.state != "denied")):
                 self._open_session()
         elif kind == "request":
             payload = message.get("payload")
@@ -2023,6 +2038,9 @@ class CrealityFilamentAgent(_AGENT_BASE):
             if not 0 < port <= 65535:
                 return -1
             address = address[0], port
+        if on_ui_thread() and not may_reach(address[0]):
+            # The person refused this printer in OrcaSlicer's prompt.
+            return -1
         settings = load_settings(storage_dir())
         ws_port = connection_options(settings, address_text(address))["wsPort"]
         try:
@@ -2430,16 +2448,50 @@ class CrealityCfsSetup(orca.script.ScriptPluginCapabilityBase):
         return orca.ExecutionResult.skipped(strings["native_sync_unconfirmed"])
 
 
-def declare_permissions():
-    """Tell OrcaSlicer, while it loads the plugin, that the plugin works in the background.
+def on_ui_thread():
+    """True on OrcaSlicer's UI thread, the only one where its permission prompt waits for an answer."""
+    return threading.current_thread() is threading.main_thread()
 
-    The printer's address cannot be declared here: it is kept in the plugin's
-    folder, and the host names that folder only once the plugin runs. OrcaSlicer
-    asks about an address when the plugin first reaches it, and remembers the answer.
+
+def orca_model_folder():
+    """The folder where OrcaSlicer keeps the files it hands to the plugin for Send and Print.
+
+    OrcaSlicer writes them below ``<temporary folder>/orcaslicer_model/``, in a new
+    subfolder each time it starts. Its temporary folder is the system one on Windows and
+    macOS, and ``orcaslicer_<user id>`` inside it elsewhere. Read from the environment, as
+    OrcaSlicer reads it, without touching the disk. None when it cannot be told.
+    """
+    if os.name == "nt":
+        base = os.environ.get("TMP") or os.environ.get("TEMP")
+    else:
+        base = os.environ.get("TMPDIR") or os.environ.get("TMP") or os.environ.get("TEMP") or "/tmp"
+    if not base or not os.path.isabs(base):
+        return None
+    if os.name != "nt" and hasattr(os, "getuid") and os.uname().sysname != "Darwin":
+        base = os.path.join(base, "orcaslicer_%d" % os.getuid())
+    return os.path.join(base, "orcaslicer_model")
+
+
+def declare_permissions():
+    """Tell OrcaSlicer, while it loads the plugin, what the plugin needs, so it asks once.
+
+    Threads keep the printer's connection. Reading OrcaSlicer's own model folder lets
+    Send and Print read the sliced plate OrcaSlicer hands over: its path changes every
+    time OrcaSlicer starts, so a grant for one file would be asked for again each time.
+    The printer's address cannot be declared here: it is kept in the plugin's folder,
+    and the host names that folder only once the plugin runs. The plugin asks about an
+    address on OrcaSlicer's UI thread before it connects, and OrcaSlicer remembers the answer.
     """
     request = getattr(orca, "request_permissions", None)
     if not callable(request):
         return
+    folder = orca_model_folder()
+    if folder is not None:
+        try:
+            request(threading=True, fs_read=[folder + "/*"])
+            return
+        except (TypeError, ValueError):
+            pass
     try:
         request(threading=True)
     except (TypeError, ValueError):

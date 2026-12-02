@@ -7,10 +7,12 @@ import ast
 import hashlib
 import importlib.util
 import json
+import os
 import re
 import shutil
 import socket
 import subprocess
+import threading
 import sys
 import time
 import zipfile
@@ -506,6 +508,85 @@ def test_waiting_for_orcas_permission_is_shown_and_ends_when_it_is_given(host, p
         session.stop()
 
 
+class OrcaPrompts:
+    """OrcaSlicer's network permission prompt, as its audit hook behaves.
+
+    On the UI thread the prompt opens and the call waits for the answer; on another
+    thread the call is refused at once and the prompt is queued, unless the same one is
+    already waiting. A Yes is remembered for the host.
+    """
+
+    def __init__(self, monkeypatch, answers):
+        self.answers = list(answers)
+        self.granted = set()
+        self.shown = []
+        self.waiting = set()
+        real = socket.getaddrinfo
+
+        def getaddrinfo(host, *args, **kwargs):
+            if host not in self.granted:
+                if threading.current_thread() is not threading.main_thread():
+                    if host not in self.waiting:
+                        self.waiting.add(host)
+                        self.shown.append(host)
+                    raise PermissionError("Plugin attempted audited operation without permission")
+                self.shown.append(host)
+                if not self.answers.pop(0):
+                    raise PermissionError("Plugin attempted audited operation without permission")
+                self.granted.add(host)
+            return real(host, *args, **kwargs)
+
+        monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
+
+
+def test_the_printer_is_asked_about_once_and_a_no_is_not_asked_again(host, printer, monkeypatch):
+    module = load_module(host)
+    monkeypatch.setattr(module, "CC_WS_PORT", printer.ws_port)
+    prompts = OrcaPrompts(monkeypatch, [False, True])
+    screen = host.load_plugin()
+    say(screen, {"type": "ready"})
+    say(screen, {"type": "connect", "address": "127.0.0.1", "tag": 1})
+    try:
+        assert prompts.shown == ["127.0.0.1"]
+        assert links(screen.posted)[-1] == "denied" and screen._session is None
+        # The page keeps sending signs of life and reloads; neither asks again.
+        say(screen, {"type": "alive"})
+        say(screen, {"type": "ready"})
+        time.sleep(0.3)
+        assert prompts.shown == ["127.0.0.1"] and not printer._clients
+        # Retry asks again; after a Yes the screen connects without another prompt.
+        say(screen, {"type": "connect", "address": "127.0.0.1", "tag": 2})
+        assert wait_for(lambda: screen._session is not None and screen._session.state == "online")
+        assert prompts.shown == ["127.0.0.1", "127.0.0.1"]
+    finally:
+        screen.on_unload()
+
+
+def test_a_name_needs_one_yes_for_the_whole_connection(host, printer, monkeypatch):
+    # The connection reaches the printer by the name the person gave, not by its address.
+    module = load_module(host)
+    prompts = OrcaPrompts(monkeypatch, [True])
+    assert module.may_reach("localhost") is True
+    channel = module.PrinterChannel("localhost", printer.ws_port)
+    try:
+        channel.open()
+    finally:
+        channel.close()
+    assert prompts.shown == ["localhost"]
+
+
+def test_the_model_folder_is_orcas_own_and_comes_from_the_environment(host, monkeypatch, tmp_path):
+    module = load_module(host)
+    for name in ("TMP", "TEMP", "TMPDIR"):
+        monkeypatch.setenv(name, str(tmp_path))
+    folder = module.orca_model_folder()
+    assert folder.startswith(str(tmp_path)) and folder.endswith("orcaslicer_model")
+    for name in ("TMP", "TEMP", "TMPDIR"):
+        monkeypatch.setenv(name, "relative")
+    if os.name == "nt":
+        assert module.orca_model_folder() is None
+
+
 # ---- the plugin in the host ----------------------------------------------------
 
 def test_loading_uses_only_the_host_api_that_exists_and_declares_what_it_does(host):
@@ -514,8 +595,8 @@ def test_loading_uses_only_the_host_api_that_exists_and_declares_what_it_does(ho
     assert host.capabilities == [module.CrealityConnectScreen, module.CrealityConnectLauncher,
                                  module.CrealityFilamentAgent, module.CrealityCfsSetup]
     assert host.permission_requests == [dict.fromkeys(
-        ("fs_read", "fs_readwrite", "network_http", "network_socket", "process", "network",
-         "fs_create", "fs_delete"), []) | {"threading": True}]
+        ("fs_readwrite", "network_http", "network_socket", "process", "network",
+         "fs_create", "fs_delete"), []) | {"threading": True, "fs_read": [module.orca_model_folder() + "/*"]}]
     assert host.preset_keys_read == set(), "nothing is read from the profiles while the plugin loads"
     assert screen.get_name() == "Creality Connect"
     assert Path(screen.get_icon()).read_text(encoding="utf-8").startswith("<svg")

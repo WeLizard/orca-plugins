@@ -26,13 +26,13 @@ The current changes were tested on an emulated printer and against captures from
 
 1. Build the package (see [Development](#development)) or take a released wheel.
 2. In OrcaSlicer open **Plugins**, choose **Install local plugin** and pick `creality_connect-<version>-py3-none-any.whl`.
-3. Tick **Activate**. OrcaSlicer asks to let the plugin work in the background; allow it.
+3. Tick **Activate**. OrcaSlicer asks to let the plugin work in the background and read its own `orcaslicer_model` temporary folder, where it puts the plate you send; allow it.
 
 A **Creality Connect** tab appears next to OrcaSlicer's own tabs. To open it as a window, expand the plugin in **Plugins**, disable its **Pages** capability and press **▶ Open Creality Connect**. In **Config**, choose the look, create the local Device page address and copy it after connecting a printer. OrcaSlicer builds without plugin tabs expose the window action directly.
 
 ## Connect a printer
 
-Choose a printer by name from the **Creality Print** profiles in OrcaSlicer. For a printer outside the list, open **Enter address manually**. If the list is empty, the address field is shown directly. The first time, OrcaSlicer asks to let the plugin reach that address.
+Choose a printer by name from the **Creality Print** profiles in OrcaSlicer. For a printer outside the list, open **Enter address manually**. If the list is empty, the address field is shown directly. The first time, OrcaSlicer asks to let the plugin reach that address. The plugin asks before it connects and waits for the answer: after a Yes it connects, after a No it shows that access was refused and asks again only when you press **Retry**.
 
 The plugin remembers the printer and the look. It connects when you open the tab and closes the connection about a minute after you leave it.
 
@@ -44,7 +44,7 @@ History shows each print's file size and elapsed time when reported by the print
 
 ## Send the current plate from OrcaSlicer
 
-To route print jobs through the **Creality Connect CFS** printer agent, open **Preferences → Developer → Experimental Features** and enable **Use printer agents instead of print hosts**, then select **Creality Connect CFS** in the printer preset. The plugin does not change this global setting. It is not needed just to synchronize CFS slots. **Send** uploads the current sliced plate and never starts it. On first access, reading the exact SDK-provided job file may prompt for `fs_read`; allow it, then retry Send. Choosing **Print** in OrcaSlicer is your authorization to print: after upload is confirmed in a fresh printer file list, the plugin sends one start command without another confirmation window. For CFS printing, map each filament to a loaded slot; if the spools change before start, map them again. The agent reads only the one job file OrcaSlicer passes, outside the plugin folder. For a 3MF project it reads the selected plate's G-code locally and sends only that G-code. Granting file access does not send the job; retry the operation in OrcaSlicer. The manual **Upload G-code** form in the Creality Connect screen remains available. OrcaSlicer shows its own transfer progress and errors.
+To route print jobs through the **Creality Connect CFS** printer agent, open **Preferences → Developer → Experimental Features** and enable **Use printer agents instead of print hosts**, then select **Creality Connect CFS** in the printer preset. The plugin does not change this global setting. It is not needed just to synchronize CFS slots. **Send** uploads the current sliced plate and never starts it. The job file lies in OrcaSlicer's `orcaslicer_model` temporary folder, which the plugin declares at install, so Send does not stop for a prompt. A file from anywhere else may prompt for `fs_read`; allow it, then retry Send. Choosing **Print** in OrcaSlicer is your authorization to print: after upload is confirmed in a fresh printer file list, the plugin sends one start command without another confirmation window. For CFS printing, map each filament to a loaded slot; if the spools change before start, map them again. The agent reads only the one job file OrcaSlicer passes, outside the plugin folder. For a 3MF project it reads the selected plate's G-code locally and sends only that G-code. Granting file access does not send the job; retry the operation in OrcaSlicer. The manual **Upload G-code** form in the Creality Connect screen remains available. OrcaSlicer shows its own transfer progress and errors.
 
 The native Send/Print path is implemented and emulator-tested. The actual Orca permission prompt and checks on a physical printer remain pending.
 

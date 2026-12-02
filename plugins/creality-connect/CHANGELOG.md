@@ -13,5 +13,6 @@ First version.
 - Exclude an object during a print. Files with their pictures, print history with search, timelapses in the plugin's player, and the printer's camera over WebRTC or MJPEG.
 - Three looks that follow OrcaSlicer's light or dark mode: Creality Print, Mainsail and Fluidd, with a limited G-code console in the last two.
 - Known Creality error codes are explained in plain words; the original number stays visible.
+- OrcaSlicer's permission prompts: one at install for background work and OrcaSlicer's own `orcaslicer_model` folder, then one per printer. The plugin waits for the answer and connects after a Yes; after a No it asks again only on **Retry**.
 - All 23 interface languages of OrcaSlicer. Translations other than English are machine-made and not yet reviewed by native speakers.
-- This version has not yet been tried on a physical printer. Status and CFS reading were checked against captures from a real K1C; commands were tested against an emulator.
+- Earlier builds of this version ran on a real K1C, and the problems found there were fixed. The other models were tested against an emulator; reports from their owners are welcome.

@@ -2,7 +2,9 @@ Creality Connect puts the screen of your Creality printer inside OrcaSlicer: wat
 
 ![Creality Connect: your Creality printer's screen inside OrcaSlicer](media/cover.jpg)
 
-> **OrcaSlicer asks for permission.** One prompt at install covers background work: answer Yes, or the plugin does not load. OrcaSlicer then asks once for each printer address you connect to.
+> **OrcaSlicer asks for permission.** One prompt at install covers background work and reading OrcaSlicer's own `orcaslicer_model` temporary folder, where it puts the plate you send: answer Yes, or the plugin does not load. OrcaSlicer then asks once for each printer you connect to; the plugin waits for your answer and connects after a Yes. After a No it does not ask again until you press **Retry**.
+
+> **Tested on a real K1C.** The K1, K1 Max, K2 Plus and Ender-3 V3 use the same protocol but have not been tried on hardware yet. If you have one, please try it and tell us how it went in [GitHub issues](https://github.com/WeLizard/orca-plugins/issues): a short "everything works" helps as much as a bug report. Thank you!
 
 ## What you can do
 
@@ -59,7 +61,7 @@ The same screen can open on OrcaSlicer's own **Device** tab, in place of the pri
 - **Reads the name, connection type and address of your printer profiles** to list your Creality printers. It reads no keys and no passwords. From filament presets it reads only name, type, vendor and temperature ranges.
 - **Connects to the printer you chose.** Status on port 9999; uploads, file pictures and timelapse playback on its web address (port 80 or the port in the address). The camera uses WebRTC on port 8000 or MJPEG on port 8080, only after you press Show. Advanced settings keep optional port and camera overrides per printer; Check connection tests them.
 - **Sends commands only when you act:** upload, start, pause, stop, exclude, heaters, fans, light, speed, homing, moving, loading filament, deleting a file or a history entry (the G-code file stays), saving a slot, rescanning an RFID tag. Moving and loading wait until no print runs. The console accepts only G0, G1, G28, G90, G91, M82, M83, M84, M18, M104, M109, M140, M190, M106, M107, M220 and M221, refuses moves, homing, waiting heaters and motors during a print, and checks every line again.
-- **Native Send and Print:** OrcaSlicer passes the exact job file (its first `fs_read` may ask permission; allow it and send again). For 3MF only the selected plate's G-code is read and sent. Cancelling after the start cannot stop the printer.
+- **Native Send and Print:** OrcaSlicer passes the exact job file from its `orcaslicer_model` temporary folder, which the plugin may read from the install prompt on. For 3MF only the selected plate's G-code is read and sent. Cancelling after the start cannot stop the printer.
 - **Estimates filament weight:** if the printer's file list has no sliced length and weight, it reads the first or last 64 KiB of the active G-code from the printer and keeps only the totals in memory.
 - **Camera:** the browser sends its WebRTC offer to the saved printer through the plugin's local signaling bridge; video goes directly between browser and printer, with no STUN server and at most one compatibility retry. **Printer player** opens the printer's own camera page in a sandboxed frame after you confirm; that page may contact Google STUN. Players stop after 60 seconds hidden.
 - **Background work only where needed:** one status thread while the screen is open, one thread for a requested video download.
@@ -69,7 +71,7 @@ The same screen can open on OrcaSlicer's own **Device** tab, in place of the pri
 
 ## Limits
 
-- Status and CFS reading were checked against captures from a real K1C. Earlier test builds ran on a K1C and the problems found there were fixed; this version has not yet been tried on a physical printer. Commands follow public protocol descriptions and OrcaSlicer's own Creality code.
+- The K1C tests ran on earlier builds of this version, and the problems found there were fixed; status and CFS reading are also checked against captures from that K1C. Commands follow public protocol descriptions and OrcaSlicer's own Creality code.
 - The K1 Max, K2 Plus and Ender-3 V3 have not been tried on a physical printer; the K2 Plus and Ender-3 V3 were tested against an emulator. CFS 2 has not been tested.
 - A print through the CFS starts while uploading, for files that name their filaments, as OrcaSlicer's do. A print started from the file list takes filament from the spool holder.
 - Slots can be edited only when the printer allows writing and no print runs.
