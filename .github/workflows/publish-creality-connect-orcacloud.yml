@@ -19,10 +19,9 @@ concurrency:
 
 env:
   # This plugin's own "Release workflow URL": Orca Cloud > Plugins > Shared >
-  # Creality Connect > Edit plugin > GitHub publishing. It is empty until the
-  # plugin has a page on Orca Cloud and this repository is connected to it;
-  # until then the job stops at its first step and sends nothing.
-  PUBLISH_URL: ""
+  # Creality Connect > Edit plugin > GitHub publishing (connected 2026-12-02).
+  # With an empty address the job stops at its first step and sends nothing.
+  PUBLISH_URL: "https://api.orcaslicer.com/api/v1/plugin-publish/plugins/3c8e4b89-3c44-4465-9d25-49ca567ae827/releases"
 
 jobs:
   publish:

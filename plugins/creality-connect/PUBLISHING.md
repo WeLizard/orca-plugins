@@ -53,7 +53,7 @@ Before anything is sent the workflow checks that the tag, the wheel's name and v
 
 ## First release: connect the plugin's page
 
-The publish workflow needs the address of this plugin's page. It is not set yet: `PUBLISH_URL` in `.github/workflows/publish-creality-connect-orcacloud.yml` is empty, and with an empty address the workflow stops at its first step.
+The publish workflow needs the address of this plugin's page, `PUBLISH_URL` in `.github/workflows/publish-creality-connect-orcacloud.yml`. With an empty address the workflow stops at its first step. Version 0.0.1 went through these steps on 2026-12-02 and the address is set; they stay here for reference.
 
 1. Create the plugin on Orca Cloud by uploading the tested wheel by hand.
 2. On Orca Cloud open **Plugins > Shared > Creality Connect > Edit plugin > GitHub publishing**, enter the repository and press **Connect**.

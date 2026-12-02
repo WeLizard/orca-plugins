@@ -52,7 +52,9 @@ The same screen can open on OrcaSlicer's own **Device** tab, in place of the pri
 1. In the Creality Connect tab, pick the printer, open the gear and press **Get address**. Allow the local connection if OrcaSlicer asks.
 2. Copy the `http://127.0.0.1:…` address that appears.
 3. Open the printer's connection settings in OrcaSlicer (the edit button next to the printer) and paste the address into **Device UI / Web Interface**. Leave the printer's IP in **Hostname / IP / URL** as it is. Save.
-4. Open the **Device** tab. Creality Connect must stay active while you use it.
+4. Open the **Device** tab. Keep Creality Connect enabled while you use it.
+
+Once the screen shows on the Device tab, you can switch off the plugin's own page with its **>** button in OrcaSlicer's plugin list, so it no longer appears as a separate tab.
 
 ## What the plugin does on your computer and network
 
