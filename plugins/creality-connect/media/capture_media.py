@@ -42,6 +42,8 @@ MEDIA_SHOTS = {
     "exclude-object": "exclude-object.png", "history": "history.png", "settings": "settings.png",
 }
 NAME = "k2plus.local"
+# The plugin page shows the K2 Plus; another profile checks the same screens on that printer.
+PRINTER_NAMES = {"k2_plus": "Creality K2 Plus", "hi_combo": "Creality Hi Combo"}
 PORTS = {}  # printer port -> local emulator port
 
 _real_getaddrinfo = socket.getaddrinfo
@@ -65,12 +67,12 @@ async def main(args):
     lang = args.language
     loop = asyncio.get_running_loop()
     storage = Path(tempfile.mkdtemp(prefix="cc-media-storage-"))
-    with EmulatedPrinter("k2_plus", ws_port=9999, tick=30) as emu:
+    with EmulatedPrinter(args.profile, ws_port=9999, tick=30) as emu:
         emu.status["webrtcSupport"] = 0
         # The plugin's own code connects to k2plus.local:80 and :9999; both lead to the emulator.
         PORTS.update({80: emu.http_port, 9999: emu.ws_port})
         host = FakeHost(language=lang, storage=storage, presets=(
-            ("Creality K2 Plus", {"host_type": "crealityprint", "print_host": NAME}),
+            (PRINTER_NAMES.get(args.profile, args.profile), {"host_type": "crealityprint", "print_host": NAME}),
         ), filament_presets=(
             ("Generic PLA", {"filament_type": "PLA", "filament_vendor": "Generic"}, True, True),
             ("Creality Hyper PLA", {"filament_type": "PLA", "filament_vendor": "Creality"}, True, True),
@@ -298,6 +300,11 @@ if __name__ == "__main__":
     parser.add_argument("--media", action="store_true", help="replace the pictures in media/ when every check passes")
     parser.add_argument("--language", default="en")
     parser.add_argument("--only", default="")
+    parser.add_argument("--profile", choices=sorted(PRINTER_NAMES), default="k2_plus",
+                        help="emulator profile; only the K2 Plus may replace the pictures in media/")
     parser.add_argument("--web-width", type=int, default=1440)
     parser.add_argument("--scale", type=float, default=1.0)
-    raise SystemExit(asyncio.run(main(parser.parse_args())))
+    arguments = parser.parse_args()
+    if arguments.media and arguments.profile != "k2_plus":
+        parser.error("--media takes the plugin page pictures from the K2 Plus profile only")
+    raise SystemExit(asyncio.run(main(arguments)))

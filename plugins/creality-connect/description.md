@@ -1,10 +1,10 @@
-Creality Connect puts the screen of your Creality printer inside OrcaSlicer: watch the print, the camera and the CFS, and send a sliced file to the right slots without leaving the slicer. For stock firmware on the K1, K1C, K1 Max, K2 Plus with a CFS and the Ender-3 V3 family. It talks to the printer over your local network and needs no cloud account.
+Creality Connect puts the screen of your Creality printer inside OrcaSlicer: watch the print, the camera and the CFS, and send a sliced file to the right slots without leaving the slicer. For stock firmware on the K1, K1C, K1 Max, K2 Plus with a CFS, the Hi Combo and the Ender-3 V3 family. It talks to the printer over your local network and needs no cloud account.
 
 ![Creality Connect: your Creality printer's screen inside OrcaSlicer](media/cover.jpg)
 
 > **OrcaSlicer asks for permission.** One prompt at install covers background work and reading OrcaSlicer's own `orcaslicer_model` temporary folder, where it puts the plate you send: answer Yes, or the plugin does not load. OrcaSlicer then asks once for each printer you connect to; the plugin waits for your answer and connects after a Yes. After a No it does not ask again until you press **Retry**.
 
-> **Tested on a real K1C.** The K1, K1 Max, K2 Plus and Ender-3 V3 use the same protocol but have not been tried on hardware yet. If you have one, please try it and tell us how it went in [GitHub issues](https://github.com/WeLizard/orca-plugins/issues): a short "everything works" helps as much as a bug report. Thank you!
+> **Tested on a real K1C.** The K1, K1 Max, K2 Plus, Hi Combo and Ender-3 V3 use the same protocol but have not been tried on hardware yet. If you have one, please try it and tell us how it went in [GitHub issues](https://github.com/WeLizard/orca-plugins/issues): a short "everything works" helps as much as a bug report. Thank you!
 
 ## What you can do
 
@@ -72,7 +72,7 @@ Once the screen shows on the Device tab, you can switch off the plugin's own pag
 ## Limits
 
 - The K1C tests ran on earlier builds of this version, and the problems found there were fixed; status and CFS reading are also checked against captures from that K1C. Commands follow public protocol descriptions and OrcaSlicer's own Creality code.
-- The K1 Max, K2 Plus and Ender-3 V3 have not been tried on a physical printer; the K2 Plus and Ender-3 V3 were tested against an emulator. CFS 2 has not been tested.
+- The K1 Max, K2 Plus, Hi Combo and Ender-3 V3 have not been tried on a physical printer; the K2 Plus, Hi Combo and Ender-3 V3 were tested against an emulator. The Hi Combo's follows a public report of a real Hi on firmware 1.1.0.60. CFS 2 has not been tested.
 - A print through the CFS starts while uploading, for files that name their filaments, as OrcaSlicer's do. A print started from the file list takes filament from the spool holder.
 - Slots can be edited only when the printer allows writing and no print runs.
 - The interface is translated into all 23 languages of OrcaSlicer. The translations are machine-made and not yet reviewed by native speakers.

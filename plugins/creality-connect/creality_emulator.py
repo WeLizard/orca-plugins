@@ -94,6 +94,26 @@ def _k2_boxes():
     ]}
 
 
+def _hi_boxes():
+    # Creality Hi Combo, firmware 1.1.0.60, as a public report of a real Hi shows it
+    # (github.com/3dg1luk43/ha_creality_ws/issues/141): box 0 is the spool holder with
+    # only id, editStatus and rfid, box 1 the one CFS, colours as "#0rrggbb", and
+    # one same_material entry per loaded slot.
+    cfs = [
+        _material(0, "Creality", "PLA", "Hyper PLA", "#0f2f2f2", 88, selected=0),
+        _material(1, "Creality", "PETG", "CR-PETG", "#01f6fd0", 41, selected=1),
+        _material(2, "", "", "", "#0888888", 0, state=0, selected=0),
+        _material(3, "Generic", "PLA", "Generic PLA", "#0c0392b", 9, selected=0),
+    ]
+    cfs[2].update({"rfid": "", "minTemp": 0, "maxTemp": 0, "pressure": 0.0, "editStatus": 0})
+    same = [[material["rfid"], material["color"], [{"boxId": 1, "materialId": material["id"]}], material["type"]]
+            for material in cfs if material["type"]]
+    return {"same_material": same, "materialBoxs": [
+        {"id": 0, "type": 1, "materials": [{"id": 0, "editStatus": 2, "rfid": "00000"}]},
+        {"id": 1, "state": 1, "type": 0, "temp": 26, "humidity": 41, "materials": cfs},
+    ]}
+
+
 def _profiles():
     dump = json.loads((ROOT / "fixtures" / "k1c_2025_cfs_real_dump.json").read_text(encoding="utf-8"))
     k1c = dump["ws_9999"]["initial_messages"][0]
@@ -102,6 +122,13 @@ def _profiles():
         "hostname": "K2Plus-0000", "model": "F008", "boxTemp": 34, "maxNozzleTemp": 350,
         "maxBedTemp": 120, "targetBoxTemp": 0, "maxBoxTemp": 60,
         "modelVersion": "printer hw ver:;printer sw ver:;DWIN hw ver:;DWIN sw ver:V1.1.3.13;",
+    })
+    hi = copy.deepcopy(k2)
+    for key in ("boxTemp", "targetBoxTemp", "maxBoxTemp"):
+        hi.pop(key, None)
+    hi.update({
+        "hostname": "Hi-0000", "model": "F018", "maxNozzleTemp": 300, "maxBedTemp": 100, "webrtcSupport": 1,
+        "modelVersion": "printer hw ver:;printer sw ver:;DWIN hw ver:CR4NU200360C20;DWIN sw ver:1.1.0.60;",
     })
     ender = copy.deepcopy(k1c)
     for key in ("boxTemp", "cfsConnect", "boxConfig", "webrtcSupport", "caseFanPct",
@@ -117,6 +144,10 @@ def _profiles():
         "k2_plus": {
             "status": k2, "boxes": _k2_boxes(), "gcode_root": _GCODE_ROOT_K2,
             "file_list": "k2", "info_model": "F008",
+        },
+        "hi_combo": {
+            "status": hi, "boxes": _hi_boxes(), "gcode_root": _GCODE_ROOT_K2,
+            "file_list": "k2", "info_model": "F018",
         },
         "ender3_v3": {
             "status": ender, "boxes": None, "gcode_root": _GCODE_ROOT_K1,

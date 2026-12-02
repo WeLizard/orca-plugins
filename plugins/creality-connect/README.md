@@ -1,6 +1,6 @@
 # Creality Connect
 
-An OrcaSlicer plugin that shows the screen of a Creality printer on stock firmware: K1, K1C, K1 Max, K2 Plus with a CFS, and the Ender-3 V3 family.
+An OrcaSlicer plugin that shows the screen of a Creality printer on stock firmware: K1, K1C, K1 Max, K2 Plus with a CFS, the Hi Combo, and the Ender-3 V3 family.
 
 The plugin connects to the printer's stock LAN service on port 9999. Other models can use the same screen when they speak the same protocol. The controls shown depend on the printer's reported capabilities.
 
