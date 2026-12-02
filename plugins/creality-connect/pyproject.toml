@@ -1,0 +1,17 @@
+# Project facts for the wheel that build_package.py writes. The wheel is not
+# built by a packaging backend: OrcaSlicer installs one module, and the builder
+# merges the sources into it. The version lives in creality_connect_plugin.py.
+[project]
+name = "creality-connect"
+dynamic = ["version"]
+description = "Device screen for Creality printers on stock firmware in OrcaSlicer: print state, temperatures, CFS slots, files and camera."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
+authors = [{ name = "FilamentHub" }]
+license = "MIT"
+license-files = ["LICENSE"]
+
+[tool.pytest.ini_options]
+testpaths = ["."]
+python_files = ["test_*.py"]

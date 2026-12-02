@@ -1,0 +1,112 @@
+name: Publish Creality Connect to Orca Cloud
+
+# Runs when a GitHub release is published and sends it to the plugin's page on
+# Orca Cloud: the wheel, the version from the tag, the release notes as the
+# changelog and plugins/creality-connect/description.md as the description.
+# Guide: https://cloud.orcaslicer.com/wiki/#publish-from-github
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-orcacloud-creality-connect-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+env:
+  # This plugin's own "Release workflow URL": Orca Cloud > Plugins > Shared >
+  # Creality Connect > Edit plugin > GitHub publishing. It is empty until the
+  # plugin has a page on Orca Cloud and this repository is connected to it;
+  # until then the job stops at its first step and sends nothing.
+  PUBLISH_URL: ""
+
+jobs:
+  publish:
+    # GitHub runs this on every release of the repository; the other plugins' releases are skipped.
+    if: startsWith(github.event.release.tag_name, 'creality-connect-v')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ github.event.release.tag_name }}
+    steps:
+      - name: Require this plugin's publish address
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$PUBLISH_URL" =~ ^https://api\.orcaslicer\.com/api/v1/plugin-publish/plugins/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/releases$ ]]; then
+            echo "PUBLISH_URL is not this plugin's Release workflow URL. Nothing was sent to Orca Cloud." >&2
+            exit 1
+          fi
+
+      # The description and the release check come from the released commit.
+      - uses: actions/checkout@v6
+        with:
+          ref: refs/tags/${{ github.event.release.tag_name }}
+          persist-credentials: false
+          sparse-checkout: plugins/creality-connect
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Check the released package
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_TAG" =~ ^creality-connect-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            echo "Invalid Creality Connect release tag: $RELEASE_TAG" >&2
+            exit 1
+          fi
+          version="${BASH_REMATCH[1]}"
+          wheel="creality_connect-${version}-py3-none-any.whl"
+          release_dir="$RUNNER_TEMP/orcacloud-creality-connect"
+          mkdir -p "$release_dir"
+
+          gh release view "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --json tagName,isDraft,isPrerelease,body \
+            > "$release_dir/release.json"
+          gh release download "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern "$wheel" \
+            --pattern "SHA256SUMS" \
+            --dir "$release_dir"
+
+          # Tag, wheel, checksum, release notes and description must agree, or nothing is sent.
+          python plugins/creality-connect/build_package.py --orcacloud-metadata \
+            "$release_dir/release.json" "$release_dir/$wheel" \
+            "$release_dir/SHA256SUMS" "$release_dir/metadata.json"
+
+          echo "PLUGIN_FILE=$release_dir/$wheel" >> "$GITHUB_ENV"
+          echo "METADATA_FILE=$release_dir/metadata.json" >> "$GITHUB_ENV"
+
+      - name: Publish release to Orca Cloud
+        shell: bash
+        run: |
+          set -euo pipefail
+          oidc_token="$(curl -fsS \
+            -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=orcacloud" \
+            | jq -er .value)"
+          metadata="$(cat "$METADATA_FILE")"
+          status="$(curl -sS -o response.json -w '%{http_code}' \
+            -H "Authorization: Bearer $oidc_token" \
+            --form-string "metadata=$metadata" \
+            -F "files=@$PLUGIN_FILE" \
+            "$PUBLISH_URL")"
+          if [[ "$status" == 2* ]] && jq -e '.status == "held_for_review"' response.json >/dev/null; then
+            echo '{"status":"held_for_review"}'
+            exit 0
+          fi
+          if [[ "$status" != "201" ]]; then
+            echo "Orca Cloud rejected Creality Connect (HTTP $status)." >&2
+            jq -r '.error | strings' response.json >&2 || true
+            exit 1
+          fi
+          # The answer holds check results meant for the owner only; this log is public.
+          jq -c --arg status "$status" '{status: $status, version, level: .security.level}' response.json

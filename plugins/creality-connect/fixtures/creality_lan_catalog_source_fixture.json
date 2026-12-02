@@ -1,0 +1,34 @@
+[
+  {
+    "base": {
+      "id": "01001",
+      "brand": "Creality",
+      "name": "Hyper PLA",
+      "meterialType": "PLA",
+      "colors": ["#ffffff"],
+      "minTemp": 190,
+      "maxTemp": 240
+    },
+    "kvParam": {"pressure_advance": "0.04"}
+  },
+  {
+    "base": {
+      "id": "01099",
+      "brand": "Creality",
+      "name": "Hyper PLA",
+      "meterialType": "PLA",
+      "minTemp": "200",
+      "maxTemp": "250"
+    }
+  },
+  {
+    "base": {
+      "id": "02099",
+      "brand": "Example Maker",
+      "name": "Workshop PETG",
+      "meterialType": "PETG",
+      "minTemp": 220,
+      "maxTemp": 265
+    }
+  }
+]

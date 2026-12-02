@@ -1,0 +1,108 @@
+{
+  "target": "printer.invalid",
+  "timestamp": "2026-11-22T19:38:27Z",
+  "open_ports": {
+    "80": true,
+    "4408": false,
+    "7125": true,
+    "8000": true,
+    "8080": false,
+    "9999": true
+  },
+  "http_services": {
+    "80": {
+      "status": 404,
+      "preview": "<html><head><meta charset=utf-8 http-equiv=\"Content-Language\" content=\"en\"/><link rel=\"stylesheet\" type=\"text/css\" href=\"/error.css\"/></head><body><h1>404</h1></body></html>"
+    },
+    "7125": {
+      "status": 404,
+      "preview": "{\"error\": {\"code\": 404, \"message\": \"Method not found\" }}"
+    },
+    "8000": {
+      "status": 200,
+      "preview": " <!DOCTYPE html> \n <html> \n   <head> \n     <title>Video On Demand</title> \n   </head> \n   <body> \n     <video style='display:block; margin: 0 auto;' id='remoteVideos'></video> \n     <script> \n       var pc = new RTCPeerConnection({ \n         iceServers: [{urls: 'stun:stun.l.google.com:19302'}] \n       }); \n       var log = msg => { console.log(msg); }; \n       function sendOfferToCall(sdp) { \n         var xhttp = new XMLHttpRequest(); \n         xhttp.onreadystatechange = function() { \n          "
+    }
+  },
+  "ws_9999": {
+    "connected": true,
+    "initial_messages": [
+      {
+        "TotalLayer": 0,
+        "autohome": "X:0 Y:0 Z:0",
+        "auxiliaryFanPct": 0,
+        "bedTemp0": "24.000000",
+        "boxTemp": 25,
+        "caseFanPct": 0,
+        "connect": 1,
+        "curFeedratePct": 100,
+        "curFlowratePct": 100,
+        "curPosition": "X:00 Y:00 Z:00",
+        "deviceState": 0,
+        "enableSelfTest": 0,
+        "err": {
+          "errcode": 0,
+          "key": 0
+        },
+        "boxConfig": {
+          "autoRefill": 1,
+          "cAutoFeed": 1,
+          "cSelfTest": 1,
+          "ignoreColorAutoFeed": 1
+        },
+        "fan": 0,
+        "fanAuxiliary": 0,
+        "fanCase": 0,
+        "hostname": "K1C-0000",
+        "layer": 0,
+        "lightSw": 1,
+        "model": "K1C 2025_CFS-C",
+        "materialDetect": 0,
+        "materialDetector1": 0,
+        "modelFanPct": 0,
+        "modelVersion": "printer hw ver:;printer sw ver:;DWIN hw ver:CR4SU200382C13;DWIN sw ver:V1.1.0.26.20251029S;",
+        "nozzleTemp": "25.000000",
+        "powerLoss": 1,
+        "printFileName": "",
+        "printId": "",
+        "printJobTime": 0,
+        "printLeftTime": 0,
+        "printProgress": 0,
+        "printStartTime": 0,
+        "repoPlrStatus": 0,
+        "state": 0,
+        "targetBedTemp0": 0,
+        "targetNozzleTemp": 0,
+        "tfCard": 1,
+        "upgradeStatus": 0,
+        "usedMaterialLength": 0,
+        "withSelfTest": 0,
+        "video": 1,
+        "cfsConnect": 1,
+        "feedState": 0,
+        "materialCutterState": 1,
+        "maxBedTemp": 100,
+        "maxNozzleTemp": 300,
+        "webrtcSupport": 1
+      },
+      {
+        "maxBedTemp": 100
+      },
+      {
+        "boxTemp": 24,
+        "maxBedTemp": 100
+      }
+    ],
+    "query_responses": {
+      "ReqPrinterPara": "Error: timed out",
+      "getBoxInfo": "Error: Socket deadline exceeded",
+      "getCurVersion": "Error: Socket deadline exceeded"
+    },
+    "error": null
+  },
+  "inferred_features": {
+    "model_detected": "Creality K1C",
+    "cfs_detected": true,
+    "camera_available": true,
+    "rooted_moonraker": true
+  }
+}

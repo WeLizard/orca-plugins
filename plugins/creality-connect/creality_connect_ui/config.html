@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: light dark; }
+  :root[data-orca-theme="dark"] { color-scheme: dark; }
+  :root[data-orca-theme="light"] { color-scheme: light; }
+  [hidden] { display: none; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 14px 16px;
+    background: var(--orca-bg, light-dark(#fafafa, #252628));
+    color: var(--orca-fg, light-dark(#252628, #eeeeee));
+    font: 13px/1.45 var(--orca-font, sans-serif);
+  }
+  main { display: grid; gap: 14px; max-width: 680px; }
+  section { display: grid; gap: 7px; padding-bottom: 10px; border-bottom: 1px solid var(--orca-border, light-dark(#dedede, #494949)); }
+  .group-label { margin: 0; font-size: 14px; font-weight: 600; }
+  p { margin: 0; color: var(--orca-muted, light-dark(#575757, #bcbcbc)); }
+  .guidance { display: grid; gap: 6px; }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  label { font-weight: 550; }
+  input, select, button {
+    min-height: 30px;
+    border: 1px solid var(--orca-border, light-dark(#ccc, #494949));
+    border-radius: 5px;
+    background: var(--orca-bg, light-dark(#fff, #26272a));
+    color: var(--orca-fg, light-dark(#252628, #eee));
+    font: inherit;
+  }
+  select { padding: 4px 28px 4px 8px; }
+  input { min-width: min(320px, 100%); flex: 1 1 220px; padding: 5px 8px; }
+  button { padding: 5px 12px; cursor: pointer; }
+  button.primary { background: var(--orca-accent, #009688); color: var(--orca-accent-fg, #fff); border-color: var(--orca-accent, #009688); }
+  button:disabled { opacity: .55; cursor: default; }
+  :focus-visible { outline: 2px solid var(--orca-accent, #009688); outline-offset: 2px; }
+  [role="status"]:empty { display: none; }
+  @media (max-width: 430px) { .row { align-items: stretch; } .row > * { max-width: 100%; } }
+</style>
+</head>
+<body>
+<main>
+  <section aria-labelledby="look-title">
+    <label class="group-label" id="look-title" for="look" data-string="config_look_title"></label>
+    <div class="row">
+      <select id="look" aria-describedby="look-help">
+        <option value="" data-string="config_look_default"></option>
+        <option value="creality" data-string="theme_creality"></option>
+        <option value="mainsail" data-string="theme_mainsail"></option>
+        <option value="fluidd" data-string="theme_fluidd"></option>
+      </select>
+      <button id="save-look" class="primary" type="button" data-string="config_save"></button>
+    </div>
+    <p id="look-help" role="status" aria-live="polite"></p>
+  </section>
+  <section id="device-section" aria-labelledby="device-title" hidden>
+    <label class="group-label" id="device-title" for="device-url" data-string="config_device_title"></label>
+    <p data-string="config_device_help"></p>
+    <div class="row">
+      <input id="device-url" type="text" readonly autocomplete="off" spellcheck="false">
+      <button id="copy-device-url" type="button" data-string="config_copy"></button>
+    </div>
+    <p id="device-help" role="status" aria-live="polite"></p>
+  </section>
+  <div class="guidance">
+    <p id="tab-guidance" data-string="config_tab_help" hidden></p>
+    <p id="agent-guidance" data-string="config_agent_help" hidden></p>
+  </div>
+</main>
+<script type="application/json" id="cc-config-boot">/*CC_CONFIG_BOOT*/</script>
+<script>
+(function () {
+  'use strict';
+  var bootNode = document.getElementById('cc-config-boot');
+  var boot = {};
+  try { boot = JSON.parse(bootNode.textContent || '{}'); } catch (error) { boot = {}; }
+  var strings = boot.strings || {};
+  var look = document.getElementById('look');
+  var saveLook = document.getElementById('save-look');
+  var lookHelp = document.getElementById('look-help');
+  var deviceSection = document.getElementById('device-section');
+  var deviceUrl = document.getElementById('device-url');
+  var copyButton = document.getElementById('copy-device-url');
+  var deviceHelp = document.getElementById('device-help');
+  var allowedLooks = ['', 'creality', 'mainsail', 'fluidd'];
+  var requestedTheme;
+
+  document.documentElement.lang = /^[A-Za-z0-9-]{1,16}$/.test(boot.language || '') ? boot.language : 'en';
+  document.querySelectorAll('[data-string]').forEach(function (element) {
+    element.textContent = strings[element.dataset.string] || '';
+  });
+  if (allowedLooks.includes(boot.savedTheme) && boot.savedTheme) {
+    look.options[0].textContent += ' · ' + strings['theme_' + boot.savedTheme];
+  }
+  document.getElementById('tab-guidance').hidden = !boot.hasPages;
+  document.getElementById('agent-guidance').hidden = !boot.hasAgent;
+
+  function parseConfig(value) {
+    if (typeof value === 'string') {
+      try { value = JSON.parse(value); } catch (error) { value = {}; }
+    }
+    return value && typeof value === 'object' && !Array.isArray(value) ? value : {};
+  }
+  function applyConfig(value) {
+    var config = parseConfig(value);
+    look.value = allowedLooks.includes(config.theme) ? config.theme : '';
+    if (requestedTheme === look.value) lookHelp.textContent = strings.config_saved;
+    requestedTheme = undefined;
+  }
+  if (window.orca && typeof window.orca.onConfig === 'function') {
+    window.orca.onConfig(applyConfig);
+  } else if (window.orca && typeof window.orca.getConfig === 'function') {
+    applyConfig(window.orca.getConfig());
+  } else {
+    applyConfig({});
+  }
+
+  function copyFallback() {
+    deviceUrl.focus();
+    deviceUrl.select();
+    deviceUrl.setSelectionRange(0, deviceUrl.value.length);
+    deviceHelp.textContent = strings.config_copy_manual || '';
+  }
+  async function copyAddress() {
+    deviceUrl.focus();
+    deviceUrl.select();
+    try {
+      // Orca's configuration frame has an opaque origin.
+      if (!document.execCommand('copy')) await navigator.clipboard.writeText(deviceUrl.value);
+      deviceHelp.textContent = strings.config_copy_done;
+    } catch (error) {
+      copyFallback();
+    }
+  }
+  if (boot.deviceSelected) {
+    deviceSection.hidden = false;
+    if (typeof boot.deviceUrl === 'string' && boot.deviceUrl) {
+      deviceUrl.value = boot.deviceUrl;
+      copyButton.addEventListener('click', copyAddress);
+    } else {
+      deviceUrl.hidden = true;
+      copyButton.hidden = true;
+      deviceHelp.textContent = (boot.deviceStatus === 'port_busy' ? strings.config_device_port_busy :
+        boot.deviceStatus === 'permission' ? strings.config_device_permission : strings.config_device_unavailable) || '';
+    }
+  }
+
+  saveLook.addEventListener('click', function () {
+    if (window.orca && typeof window.orca.saveConfig === 'function') {
+      var config = Object.assign({}, parseConfig(window.orca.getConfig()), { theme: look.value });
+      requestedTheme = look.value;
+      lookHelp.textContent = '';
+      window.orca.saveConfig(config);
+    } else {
+      lookHelp.textContent = strings.config_save_unavailable || '';
+    }
+  });
+})();
+</script>
+</body>
+</html>
+

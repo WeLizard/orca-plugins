@@ -1,0 +1,94 @@
+name: Release Creality Connect
+
+on:
+  push:
+    tags:
+      - 'creality-connect-v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing Creality Connect tag (for example: creality-connect-v0.0.1)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-creality-connect-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    name: Build and release Creality Connect
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.ref }}
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Install test tools
+        run: python -m pip install pytest
+
+      - name: Verify tag and plugin version
+        run: python plugins/creality-connect/build_package.py --check-tag "$RELEASE_TAG"
+
+      - name: Test Creality Connect
+        working-directory: plugins/creality-connect
+        run: |
+          python -m pytest
+          node --test test_protocol.js test_exclusion_protocol.js test_history.js test_camera_ui.js test_job_upload_protocol.js test_filament_catalog.js
+          python validate_locales.py
+
+      - name: Build Creality Connect and release notes
+        run: |
+          python plugins/creality-connect/build_package.py \
+            --output "$RUNNER_TEMP/release/creality-connect"
+          cd "$RUNNER_TEMP/release/creality-connect"
+          sha256sum --check SHA256SUMS
+
+      - name: Collect release assets and checksums
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/release/assets"
+          cp "$RUNNER_TEMP"/release/creality-connect/wheels/creality_connect-*.whl "$RUNNER_TEMP/release/assets/"
+          cd "$RUNNER_TEMP/release/assets"
+          test "$(find . -maxdepth 1 -name 'creality_connect-*.whl' | wc -l)" -eq 1
+          sha256sum ./creality_connect-*.whl > SHA256SUMS
+
+      - name: Prepare draft release
+        shell: bash
+        run: |
+          notes="$RUNNER_TEMP/release/creality-connect/RELEASE_NOTES.md"
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            if [[ "$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" != "true" ]]; then
+              echo "Release $RELEASE_TAG is already published; use a new version instead of replacing its package." >&2
+              exit 1
+            fi
+          else
+            gh release create "$RELEASE_TAG" \
+              --repo "$GITHUB_REPOSITORY" \
+              --verify-tag \
+              --title "Creality Connect ${RELEASE_TAG#creality-connect-v}" \
+              --notes-file "$notes" \
+              --draft
+          fi
+          gh release edit "$RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --notes-file "$notes"
+
+      - name: Upload Creality Connect package
+        shell: bash
+        run: |
+          gh release upload "$RELEASE_TAG" "$RUNNER_TEMP"/release/assets/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --clobber
