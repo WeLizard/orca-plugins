@@ -137,9 +137,7 @@ ORCA_UI_LOCALES = (
 )
 _LOCALE_ALIASES = {"zh": "zh_CN", "zh_hans": "zh_CN", "zh_hans_cn": "zh_CN",
                    "zh_hant": "zh_TW", "zh_hant_tw": "zh_TW"}
-# build_package.py fills these two in the release module, which is one file.
-_EMBEDDED_LOCALES = {}
-_EMBEDDED_ASSETS = {}
+# The texts and the page files sit next to this module, in the source tree and in the wheel.
 _SOURCE_DIR = pathlib.Path(__file__).resolve().parent
 
 _ICON_SVG = (
@@ -173,13 +171,12 @@ def host_language(fallback="en"):
 
 
 def load_catalogs():
-    catalogs = {name: dict(texts) for name, texts in _EMBEDDED_LOCALES.items()}
-    if not catalogs:
-        for path in sorted((_SOURCE_DIR / "creality_connect_locales").glob("*.json")):
-            try:
-                catalogs[path.stem] = json.loads(path.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
-                continue
+    catalogs = {}
+    for path in sorted((_SOURCE_DIR / "creality_connect_locales").glob("*.json")):
+        try:
+            catalogs[path.stem] = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
     catalogs.setdefault("en", {})
     return catalogs
 
@@ -200,8 +197,6 @@ def ui_strings(language):
 # The page
 # --------------------------------------------------------------------------- #
 def _asset(name):
-    if name in _EMBEDDED_ASSETS:
-        return _EMBEDDED_ASSETS[name]
     return (_SOURCE_DIR / "creality_connect_ui" / name).read_text(encoding="utf-8")
 
 

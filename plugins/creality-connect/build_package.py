@@ -1,15 +1,15 @@
 """Build the installable Creality Connect package.
 
-OrcaSlicer installs a plugin as one Python module, so this merges the plugin,
-its channel driver, the screen and the translations into a single file and
-packs it as a wheel::
+OrcaSlicer imports one top-level module from the wheel, so this merges the
+plugin, its channel driver, its job and local HTTP code into that module, puts
+the screen files and the translations next to it and packs it all as a wheel::
 
     python build_package.py
 
     dist/release-<version>/wheels/creality_connect-<version>-py3-none-any.whl
     dist/release-<version>/SHA256SUMS
     dist/release-<version>/RELEASE_NOTES.md              the text of the GitHub release
-    dist/release-<version>/creality-connect-<version>/   the same module, unpacked
+    dist/release-<version>/creality-connect-<version>/   the same files, unpacked
 
 The wheel is written directly, entry by entry, so two builds of the same
 sources give the same bytes.
@@ -104,7 +104,7 @@ def plugin_metadata(source: str) -> dict:
     if any(int(part) > 10 for part in version.split(".")):
         raise ValueError("No part of the version may exceed 10")
     if metadata.get("dependencies") != []:
-        raise ValueError("The plugin has no dependencies; the single-file package cannot carry any")
+        raise ValueError("The plugin has no dependencies; its wheel carries none")
     return metadata
 
 
@@ -160,26 +160,28 @@ def _with_module(source: str, path: Path, begin: str, end: str) -> str:
     return head + f"# {path.name}, merged by build_package.py.\n" + module.rstrip("\n") + "\n" + tail.lstrip("\n")
 
 
-def _with_embedded(source: str) -> str:
-    locales = {}
+def package_files() -> dict[str, bytes]:
+    """The texts and page files that travel next to the module, by their path in the wheel.
+
+    They stay plain files rather than literals inside the module: Orca Cloud's automatic check
+    does not read a module this large, and OrcaSlicer lets a plugin read its own folder.
+    """
+    files = {}
     for path in sorted(LOCALES.glob("*.json")):
         catalog = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(catalog, dict) or not all(
             isinstance(key, str) and isinstance(value, str) for key, value in catalog.items()
         ):
             raise ValueError("invalid locale catalog: %s" % path.name)
-        locales[path.stem] = dict(sorted(catalog.items()))
-    if "en" not in locales:
+        files["%s/%s" % (LOCALES.name, path.name)] = path.read_bytes().replace(b"\r\n", b"\n")
+    if "%s/en.json" % LOCALES.name not in files:
         raise ValueError("the English catalog is required")
-    assets = {
-        name: (ASSETS / name).read_text(encoding="utf-8").replace("\r\n", "\n") for name in ASSET_NAMES
-    }
-    for token, value in (("_EMBEDDED_LOCALES = {}", locales), ("_EMBEDDED_ASSETS = {}", assets)):
-        if source.count(token) != 1:
-            raise ValueError("embedding marker %r is missing or repeated" % token)
-        # repr() of a dict of strings is a Python literal whatever the texts contain.
-        source = source.replace(token, token[:-2] + repr(value), 1)
-    return source
+    present = sorted(path.name for path in ASSETS.iterdir() if path.is_file())
+    if present != sorted(ASSET_NAMES):
+        raise ValueError("creality_connect_ui holds %s, expected %s" % (present, sorted(ASSET_NAMES)))
+    for name in ASSET_NAMES:
+        files["%s/%s" % (ASSETS.name, name)] = (ASSETS / name).read_bytes().replace(b"\r\n", b"\n")
+    return files
 
 
 def release_violations(source: str) -> list[str]:
@@ -205,11 +207,15 @@ def release_source() -> str:
     plugin_metadata(source)
     source = _with_module(source, DRIVER, DRIVER_BEGIN, DRIVER_END)
     source = _with_module(source, JOBS, JOBS_BEGIN, JOBS_END)
-    release = _with_embedded(_with_module(source, LOCAL_HTTP, LOCAL_HTTP_BEGIN, LOCAL_HTTP_END))
+    release = _with_module(source, LOCAL_HTTP, LOCAL_HTTP_BEGIN, LOCAL_HTTP_END)
     build_marker = '_BUILD_ID = ""'
     if release.count(build_marker) != 1:
         raise ValueError("the build identifier marker is missing or repeated")
-    build_id = hashlib.sha256(release.encode("utf-8")).hexdigest()[:10]
+    # The identifier covers the files next to the module too, so a changed text gives a new build.
+    digest = hashlib.sha256(release.encode("utf-8"))
+    for name, payload in sorted(package_files().items()):
+        digest.update(name.encode("utf-8") + b"\0" + payload)
+    build_id = digest.hexdigest()[:10]
     release = release.replace(build_marker, f'_BUILD_ID = "{build_id}"', 1)
     ast.parse(release, filename=MODULE + ".py[release]")
     violations = release_violations(release)
@@ -247,6 +253,7 @@ def write_wheel(module_bytes: bytes, version: str, wheels_dir: Path) -> Path:
     dist_info = "%s-%s.dist-info" % (DISTRIBUTION, version)
     payloads = {
         MODULE + ".py": module_bytes,
+        **package_files(),
         dist_info + "/METADATA": _core_metadata(version),
         dist_info + "/WHEEL": (
             "Wheel-Version: 1.0\n"
@@ -278,10 +285,13 @@ def write_wheel(module_bytes: bytes, version: str, wheels_dir: Path) -> Path:
 def validate_wheel(wheel_path: Path, version: str) -> None:
     dist_info = "%s-%s.dist-info" % (DISTRIBUTION, version)
     expected = {MODULE + ".py"} | {dist_info + "/" + name for name in ("METADATA", "WHEEL", "top_level.txt", "RECORD")}
+    expected |= {"%s/%s" % (folder, name) for folder, names in
+                 ((LOCALES.name, [path.name for path in LOCALES.glob("*.json")]), (ASSETS.name, ASSET_NAMES))
+                 for name in names}
     with zipfile.ZipFile(wheel_path) as archive:
         names = set(archive.namelist())
         if names != expected:
-            raise ValueError("wheel contents differ from the single-module contract: %s" % sorted(names))
+            raise ValueError("wheel contents differ from the release contract: %s" % sorted(names ^ expected))
         if archive.read(dist_info + "/top_level.txt") != (MODULE + "\n").encode("ascii"):
             raise ValueError("OrcaSlicer requires exactly one top-level module")
         metadata = archive.read(dist_info + "/METADATA")
@@ -414,6 +424,9 @@ def build(output_root: Path) -> Path:
     package_dir = output_root / ("%s-%s" % (PLUGIN_ID, version))
     _empty_dir(package_dir)
     (package_dir / (MODULE + ".py")).write_bytes(module_bytes)
+    for name, payload in package_files().items():
+        (package_dir / name).parent.mkdir(exist_ok=True)
+        (package_dir / name).write_bytes(payload)
     shutil.copy2(DESCRIPTION, package_dir / DESCRIPTION.name)
     plugin = plugin_metadata(SOURCE.read_text(encoding="utf-8"))["tool"]["orcaslicer"]["plugin"]
     (package_dir / "package-metadata.json").write_text(json.dumps({

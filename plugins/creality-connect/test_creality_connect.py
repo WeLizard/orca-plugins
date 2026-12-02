@@ -796,7 +796,7 @@ def test_the_pages_reading_of_the_printer():
 
 # ---- the package ---------------------------------------------------------------
 
-def test_the_wheel_is_one_module_that_works_without_the_source_folder(tmp_path):
+def test_the_wheel_is_one_module_with_its_files_and_works_without_the_source_folder(tmp_path):
     wheel = build_package.build(tmp_path / "release")
     assert wheel.parent.name == "wheels" and wheel.name == "creality_connect-0.0.1-py3-none-any.whl"
     sums = (tmp_path / "release" / "SHA256SUMS").read_text(encoding="utf-8").split()
@@ -806,12 +806,18 @@ def test_the_wheel_is_one_module_that_works_without_the_source_folder(tmp_path):
 
     unpacked = tmp_path / "installed"
     with zipfile.ZipFile(wheel) as archive:
-        assert sorted(name for name in archive.namelist() if "/" not in name) == ["creality_connect_plugin.py"]
+        names = archive.namelist()
+        assert sorted(name for name in names if "/" not in name) == ["creality_connect_plugin.py"]
+        assert {name.split("/")[0] for name in names if "/" in name} == {
+            "creality_connect_locales", "creality_connect_ui", "creality_connect-0.0.1.dist-info"}
+        # Orca Cloud's check skips files it finds too large; the module must stay readable to it.
+        assert archive.getinfo("creality_connect_plugin.py").file_size < 600_000
         archive.extractall(unpacked)
     host = FakeHost(language="zh_CN", presets=PRESETS, storage=tmp_path / "storage")
     (tmp_path / "storage").mkdir()
     module = load_module(host, unpacked / "creality_connect_plugin.py")
-    assert module._EMBEDDED_ASSETS and set(module._EMBEDDED_LOCALES) == set(module.ORCA_UI_LOCALES)
+    assert module._SOURCE_DIR == unpacked.resolve()
+    assert set(module.UI_TEXTS) == set(module.ORCA_UI_LOCALES)
     assert 'id="cc-config-boot">' in module.CrealityConnectScreen().get_config_ui()
     screen = host.load_plugin()
     page = screen.get_ui()
