@@ -550,6 +550,7 @@
   "upload_bad_file": "Choisissez un fichier .gcode. Ces caractères sont interdits dans le nom : \\ / : * ? \" < > |",
   "upload_done": "{name} est sur l’imprimante.",
   "upload_failed": "{name} n’a pas atteint l’imprimante.",
+  "upload_no_picker": "Cette version d'OrcaSlicer ne peut pas ouvrir le sélecteur de fichiers dans les pages des plugins. Envoyez le plateau tranché avec le bouton Envoyer d'OrcaSlicer, ou téléversez le fichier depuis un ordinateur.",
   "upload_not_listed": "L’imprimante n’a pas listé {name} après le téléversement.",
   "upload_only": "Téléverser seulement",
   "upload_print_cfs": "Imprimer via le CFS",

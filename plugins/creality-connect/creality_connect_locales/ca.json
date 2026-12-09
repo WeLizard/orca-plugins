@@ -550,6 +550,7 @@
   "upload_bad_file": "Trieu un fitxer .gcode. El nom no pot contenir \\ / : * ? \" < > |",
   "upload_done": "{name} és a la impressora.",
   "upload_failed": "{name} no ha arribat a la impressora.",
+  "upload_no_picker": "Aquesta versió d'OrcaSlicer no pot obrir el selector de fitxers a les pàgines dels connectors. Envieu la placa laminada amb el botó Envia d'OrcaSlicer o pugeu el fitxer des d'un ordinador.",
   "upload_not_listed": "La impressora no ha llistat {name} després de la pujada.",
   "upload_only": "Només pujar",
   "upload_print_cfs": "Imprimir a través del CFS",

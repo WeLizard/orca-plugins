@@ -550,6 +550,7 @@
   "upload_bad_file": "请选择 .gcode 文件。文件名不能包含 \\ / : * ? \" < > |",
   "upload_done": "{name} 已在打印机上。",
   "upload_failed": "{name} 未能传到打印机。",
+  "upload_no_picker": "此 OrcaSlicer 版本无法在插件页面中打开文件选择器。请使用 OrcaSlicer 自带的“发送”按钮发送已切片的盘，或从电脑上传文件。",
   "upload_not_listed": "上传后打印机未列出 {name}。",
   "upload_only": "仅上传",
   "upload_print_cfs": "通过 CFS 打印",

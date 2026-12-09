@@ -550,6 +550,7 @@
   "upload_bad_file": "Välj en .gcode-fil. Namnet får inte innehålla \\ / : * ? \" < > |",
   "upload_done": "{name} finns på skrivaren.",
   "upload_failed": "{name} nådde inte skrivaren.",
+  "upload_no_picker": "Den här OrcaSlicer-versionen kan inte öppna en filväljare på pluginsidor. Skicka den slicade plattan med OrcaSlicers egen Skicka-knapp, eller ladda upp filen från en dator.",
   "upload_not_listed": "Skrivaren listade inte {name} efter uppladdningen.",
   "upload_only": "Ladda bara upp",
   "upload_print_cfs": "Skriv ut via CFS",

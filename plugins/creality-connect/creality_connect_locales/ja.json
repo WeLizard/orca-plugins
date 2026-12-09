@@ -550,6 +550,7 @@
   "upload_bad_file": ".gcodeファイルを選択してください。名前に \\ / : * ? \" < > | は使用できません",
   "upload_done": "{name}をプリンターに保存しました。",
   "upload_failed": "{name}をプリンターに送信できませんでした。",
+  "upload_no_picker": "この OrcaSlicer ではプラグインのページからファイル選択を開けません。OrcaSlicer の「送信」ボタンでスライス済みのプレートを送るか、パソコンからファイルをアップロードしてください。",
   "upload_not_listed": "アップロード後、プリンターに{name}が表示されません。",
   "upload_only": "アップロードのみ",
   "upload_print_cfs": "CFS経由で印刷",

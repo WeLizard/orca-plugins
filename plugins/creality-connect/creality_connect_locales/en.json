@@ -550,6 +550,7 @@
   "upload_bad_file": "Choose a .gcode file. Its name must not contain \\ / : * ? \" < > |",
   "upload_done": "{name} is on the printer.",
   "upload_failed": "{name} did not reach the printer.",
+  "upload_no_picker": "This OrcaSlicer build cannot open a file chooser on plugin pages. Send the sliced plate with OrcaSlicer's own Send button, or upload the file from a computer.",
   "upload_not_listed": "The printer did not list {name} after the upload.",
   "upload_only": "Only upload",
   "upload_print_cfs": "Print through the CFS",

@@ -550,6 +550,7 @@
   "upload_bad_file": "Válasszon egy .gcode fájlt. A neve nem tartalmazhatja ezeket: \\ / : * ? \" < > |",
   "upload_done": "A(z) {name} ott van a nyomtatón.",
   "upload_failed": "A(z) {name} nem ért el a nyomtatóra.",
+  "upload_no_picker": "Ez az OrcaSlicer-változat nem tud fájlválasztót megnyitni a bővítmények oldalain. Küldd el a szeletelt tálcát az OrcaSlicer saját Küldés gombjával, vagy töltsd fel a fájlt számítógépről.",
   "upload_not_listed": "A nyomtató a feltöltés után nem listázta a(z) {name} fájlt.",
   "upload_only": "Csak feltöltés",
   "upload_print_cfs": "Nyomtatás a CFS-en keresztül",

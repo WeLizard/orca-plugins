@@ -550,6 +550,7 @@
   "upload_bad_file": "Hãy chọn tệp .gcode. Tên tệp không được chứa \\ / : * ? \" < > |",
   "upload_done": "{name} đã có trên máy in.",
   "upload_failed": "{name} không tới được máy in.",
+  "upload_no_picker": "Bản OrcaSlicer này không mở được hộp chọn tệp trên trang plugin. Hãy gửi bàn in đã cắt lớp bằng nút Gửi của OrcaSlicer, hoặc tải tệp lên từ máy tính.",
   "upload_not_listed": "Máy in không liệt kê {name} sau khi tải lên.",
   "upload_only": "Chỉ tải lên",
   "upload_print_cfs": "In qua CFS",

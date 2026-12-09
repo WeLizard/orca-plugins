@@ -550,6 +550,7 @@
   "upload_bad_file": "Bir .gcode dosyası seçin. Adında \\ / : * ? \" < > | karakterleri bulunmamalı",
   "upload_done": "{name} yazıcıda.",
   "upload_failed": "{name} yazıcıya ulaşmadı.",
+  "upload_no_picker": "Bu OrcaSlicer sürümü eklenti sayfalarında dosya seçiciyi açamıyor. Dilimlenmiş tablayı OrcaSlicer'ın kendi Gönder düğmesiyle gönderin veya dosyayı bir bilgisayardan yükleyin.",
   "upload_not_listed": "Yazıcı yüklemeden sonra {name} dosyasını listelemedi.",
   "upload_only": "Yalnızca yükle",
   "upload_print_cfs": "CFS üzerinden yazdır",

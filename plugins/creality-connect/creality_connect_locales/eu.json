@@ -550,6 +550,7 @@
   "upload_bad_file": "Hautatu .gcode fitxategi bat. Bere izenak ezin ditu karaktere hauek eduki: \\ / : * ? \" < > |",
   "upload_done": "{name} inprimagailuan dago.",
   "upload_failed": "{name} ez da inprimagailura iritsi.",
+  "upload_no_picker": "OrcaSlicer bertsio honek ezin du fitxategi-hautatzailea ireki pluginen orrietan. Bidali xerratutako plaka OrcaSlicerren Bidali botoiarekin, edo igo fitxategia ordenagailu batetik.",
   "upload_not_listed": "Inprimagailuak ez du {name} zerrendatu igo ondoren.",
   "upload_only": "Bakarrik igo",
   "upload_print_cfs": "Inprimatu CFS bidez",

@@ -550,6 +550,7 @@
   "upload_bad_file": "Pasirinkite .gcode failą. Jo pavadinime negali būti \\ / : * ? \" < > |",
   "upload_done": "{name} yra spausdintuve.",
   "upload_failed": "{name} nepasiekė spausdintuvo.",
+  "upload_no_picker": "Ši OrcaSlicer versija negali atidaryti failo pasirinkimo papildinių puslapiuose. Išsiųskite supjaustytą plokštę OrcaSlicer mygtuku „Siųsti“ arba įkelkite failą iš kompiuterio.",
   "upload_not_listed": "Spausdintuvas neparodė {name} po įkėlimo.",
   "upload_only": "Tik įkelti",
   "upload_print_cfs": "Spausdinti per CFS",

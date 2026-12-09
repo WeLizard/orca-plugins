@@ -550,6 +550,7 @@
   "upload_bad_file": "Kies een .gcode-bestand. De naam mag deze tekens niet bevatten: \\ / : * ? \" < > |",
   "upload_done": "{name} staat op de printer.",
   "upload_failed": "{name} is niet op de printer aangekomen.",
+  "upload_no_picker": "Deze OrcaSlicer-versie kan op pluginpagina's geen bestandskiezer openen. Verstuur de gesliced plaat met de eigen knop Verzenden van OrcaSlicer, of upload het bestand vanaf een computer.",
   "upload_not_listed": "De printer vermeldde {name} niet na het uploaden.",
   "upload_only": "Alleen uploaden",
   "upload_print_cfs": "Printen via de CFS",

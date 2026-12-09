@@ -1985,6 +1985,24 @@
 
   // ---- files, history, timelapses ------------------------------------------------------
 
+  // An Android WebView opens a file chooser only when the app hosting it provides one, and
+  // some Android builds of OrcaSlicer do not for plugin pages: the click then does nothing.
+  // A chooser that opens takes the focus or hides the page; when neither happens, say why.
+  function watchPicker(picker) {
+    if (!/\bAndroid\b/.test(navigator.userAgent || '')) return;
+    var opened = false;
+    function away() { opened = true; }
+    window.addEventListener('blur', away);
+    document.addEventListener('visibilitychange', away);
+    picker.addEventListener('change', away);
+    window.setTimeout(function () {
+      window.removeEventListener('blur', away);
+      document.removeEventListener('visibilitychange', away);
+      picker.removeEventListener('change', away);
+      if (!opened && !document.hidden) toast(t('upload_no_picker'), 'bad');
+    }, 1500);
+  }
+
   function uploadButton(online, label) {
     var picker = h('input', {
       type: 'file', accept: '.gcode', hidden: true,
@@ -1992,7 +2010,7 @@
     });
     return [picker, h('button', {
       class: 'btn small primary', type: 'button', disabled: !online || Boolean(app.uploading),
-      onclick: function () { picker.click(); }
+      onclick: function () { watchPicker(picker); picker.click(); }
     }, [icon('upload'), app.uploading ? t('upload_sending', { name: app.uploading }) : (label || t('btn_upload'))])];
   }
 

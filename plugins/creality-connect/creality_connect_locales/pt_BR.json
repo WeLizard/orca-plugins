@@ -550,6 +550,7 @@
   "upload_bad_file": "Escolha um arquivo .gcode. Estes caracteres não são permitidos no nome: \\ / : * ? \" < > |",
   "upload_done": "{name} está na impressora.",
   "upload_failed": "{name} não chegou à impressora.",
+  "upload_no_picker": "Esta versão do OrcaSlicer não consegue abrir o seletor de arquivos nas páginas de plugins. Envie a placa fatiada com o botão Enviar do próprio OrcaSlicer ou carregue o arquivo a partir de um computador.",
   "upload_not_listed": "A impressora não listou {name} depois do envio.",
   "upload_only": "Apenas enviar",
   "upload_print_cfs": "Imprimir pelo CFS",

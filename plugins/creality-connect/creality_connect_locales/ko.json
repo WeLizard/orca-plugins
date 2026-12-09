@@ -550,6 +550,7 @@
   "upload_bad_file": ".gcode 파일을 선택하세요. 파일 이름에 \\ / : * ? \" < > | 을(를) 사용할 수 없습니다",
   "upload_done": "{name}이(가) 프린터에 있습니다.",
   "upload_failed": "{name}이(가) 프린터에 도착하지 않았습니다.",
+  "upload_no_picker": "이 OrcaSlicer 빌드는 플러그인 페이지에서 파일 선택 창을 열 수 없습니다. OrcaSlicer의 보내기 버튼으로 슬라이스한 플레이트를 보내거나 컴퓨터에서 파일을 업로드하세요.",
   "upload_not_listed": "업로드 후 프린터에 {name}이(가) 표시되지 않았습니다.",
   "upload_only": "업로드만",
   "upload_print_cfs": "CFS로 출력",

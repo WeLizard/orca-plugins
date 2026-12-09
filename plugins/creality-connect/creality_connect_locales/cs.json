@@ -550,6 +550,7 @@
   "upload_bad_file": "Vyberte soubor .gcode. Jeho název nesmí obsahovat \\ / : * ? \" < > |",
   "upload_done": "{name} je v tiskárně.",
   "upload_failed": "{name} se do tiskárny nedostal.",
+  "upload_no_picker": "Tato verze OrcaSlicer neumí na stránkách pluginů otevřít výběr souboru. Pošlete naslicovanou podložku tlačítkem Odeslat v OrcaSliceru nebo nahrajte soubor z počítače.",
   "upload_not_listed": "Tiskárna po nahrání neuvedla {name}.",
   "upload_only": "Pouze nahrát",
   "upload_print_cfs": "Tisknout přes CFS",

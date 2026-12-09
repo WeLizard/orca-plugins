@@ -550,6 +550,7 @@
   "upload_bad_file": "Scegliere un file .gcode. Questi caratteri non sono ammessi nel nome: \\ / : * ? \" < > |",
   "upload_done": "{name} è sulla stampante.",
   "upload_failed": "{name} non ha raggiunto la stampante.",
+  "upload_no_picker": "Questa versione di OrcaSlicer non può aprire la scelta dei file nelle pagine dei plugin. Invia il piatto elaborato con il pulsante Invia di OrcaSlicer, oppure carica il file da un computer.",
   "upload_not_listed": "La stampante non ha elencato {name} dopo il caricamento.",
   "upload_only": "Solo caricamento",
   "upload_print_cfs": "Stampa tramite il CFS",

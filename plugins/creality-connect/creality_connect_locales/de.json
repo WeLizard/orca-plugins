@@ -550,6 +550,7 @@
   "upload_bad_file": "Wählen Sie eine .gcode-Datei. Diese Zeichen sind im Namen nicht erlaubt: \\ / : * ? \" < > |",
   "upload_done": "{name} ist auf dem Drucker.",
   "upload_failed": "{name} hat den Drucker nicht erreicht.",
+  "upload_no_picker": "Diese OrcaSlicer-Version kann auf Plugin-Seiten keine Dateiauswahl öffnen. Senden Sie die gesliced Platte mit OrcaSlicers eigener Schaltfläche „Senden“ oder laden Sie die Datei von einem Computer hoch.",
   "upload_not_listed": "Der Drucker hat {name} nach dem Hochladen nicht aufgeführt.",
   "upload_only": "Nur hochladen",
   "upload_print_cfs": "Über das CFS drucken",

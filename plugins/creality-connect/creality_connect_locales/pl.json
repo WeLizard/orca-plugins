@@ -550,6 +550,7 @@
   "upload_bad_file": "Wybierz plik .gcode. Jego nazwa nie może zawierać znaków \\ / : * ? \" < > |",
   "upload_done": "{name} jest na drukarce.",
   "upload_failed": "{name} nie dotarł do drukarki.",
+  "upload_no_picker": "Ta wersja OrcaSlicer nie może otworzyć wyboru pliku na stronach wtyczek. Wyślij pociętą płytę przyciskiem Wyślij w OrcaSlicer albo prześlij plik z komputera.",
   "upload_not_listed": "Drukarka nie pokazała {name} po przesłaniu.",
   "upload_only": "Tylko prześlij",
   "upload_print_cfs": "Drukuj przez CFS",
