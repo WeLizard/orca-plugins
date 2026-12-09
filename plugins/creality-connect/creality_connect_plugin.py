@@ -7,7 +7,7 @@
 # name = "Creality Connect"
 # description = "Device screen for Creality printers on stock firmware: print state, temperatures, CFS slots, files and camera, with a Creality Print, Mainsail or Fluidd look."
 # author = "FilamentHub"
-# version = "0.0.1"
+# version = "0.0.2"
 # ///
 """Creality Connect - a device screen for Creality printers in OrcaSlicer.
 
@@ -97,11 +97,16 @@ from creality_connect_jobs import NativeJobError, prepare_gcode, safe_gcode_base
 from creality_connect_local_http import DeviceCameraServer
 # END CC_LOCAL_HTTP
 
-PLUGIN_VERSION = "0.0.1"
+PLUGIN_VERSION = "0.0.2"
 _BUILD_ID = ""
 PAGE_NAME = "Creality Connect"
 CREALITY_HOST_TYPE = "crealityprint"
 NATIVE_CFS_AGENT_ID = "creality-connect-cfs"
+# Orca stores the bound printer's type and blocks Send unless it equals the model_id of the
+# profile's vendor model. Plugins cannot read that id (it is not the printer_model name, and it
+# changed between releases), so the agent reports an empty type: Orca then treats the model as
+# unknown and only adds a "verify the printer preset" note to the send dialog.
+UNKNOWN_PRINTER_TYPE = ""
 THEMES = ("creality", "mainsail", "fluidd")
 DEFAULT_THEME = "creality"
 DEVICE_PAGE_FILE = "creality-connect-device.html"
@@ -1949,7 +1954,7 @@ class CrealityFilamentAgent(_AGENT_BASE):
                         address = address[0], int(port)
                         host = "[%s]" % address[0] if ":" in address[0] else address[0]
                         dev_id = "%s:%s" % (host, port)
-                    self._profile_device = address, dev_id, str(preset.config_value("printer_model") or "")
+                    self._profile_device = address, dev_id
             except (AttributeError, RuntimeError, ValueError):
                 pass
         return True
@@ -1960,10 +1965,7 @@ class CrealityFilamentAgent(_AGENT_BASE):
         if address is None:
             return -1
         profile = self._profile_device
-        if profile and profile[0] == address:
-            _, dev_id, profile_model = profile
-        else:
-            dev_id, profile_model = dev_ip, ""
+        dev_id = profile[1] if profile and profile[0] == address else dev_ip
         options = connection_options(load_settings(storage_dir()), address_text(address))
         channel = PrinterChannel(address[0], options["wsPort"], connect_timeout=2)
         try:
@@ -1980,7 +1982,7 @@ class CrealityFilamentAgent(_AGENT_BASE):
                     continue
                 detect.dev_id = dev_id
                 detect.dev_name = str(frame.get("hostname") or frame["model"])[:120]
-                detect.model_id = (profile_model or frame["model"])[:120]
+                detect.model_id = UNKNOWN_PRINTER_TYPE
                 detect.version = ""
                 detect.connect_type = "lan"
                 detect.bind_state = "free"
@@ -2118,7 +2120,9 @@ class CrealityFilamentAgent(_AGENT_BASE):
             else:
                 return
         if body is not None and local:
-            local(dev_id, json.dumps({"print": dict(body, command="push_status", msg=0)}))
+            # Printers added by 0.0.1 stored the model name as their type; this clears it.
+            local(dev_id, json.dumps({"print": dict(body, command="push_status", msg=0,
+                                                    printer_type=UNKNOWN_PRINTER_TYPE)}))
         if info is not None and local:
             local(dev_id, json.dumps({"info": info}))
         if state == "online":

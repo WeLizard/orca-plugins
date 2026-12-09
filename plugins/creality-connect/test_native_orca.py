@@ -108,6 +108,8 @@ def test_native_sync_subscribes_before_toolbar_click_and_clears_old_printer(tmp_
             assert events == [(0, addr)] and reports[-1][0] == addr
             data = reports[-1][1]
             assert data["command"] == "push_status" and data["msg"] == 0
+            # Clears a model name that 0.0.1 stored as the printer type when the printer was added.
+            assert data["printer_type"] == ""
             assert data["ams"]["ams_exist_bits"] == "1" and data["ams"]["tray_exist_bits"] == "7"
             trays = data["ams"]["ams"][0]["tray"]
             assert [(t["id"], t["tray_type"]) for t in trays] == [("0", "PETG"), ("1", "PLA"),
@@ -138,7 +140,17 @@ def test_multi_box_mapping_keeps_holes_and_strips_firmware_colour_prefix(tmp_pat
     assert ams["ams"][1]["tray"][3]["tray_color"] == "AABBCCFF"
 
 
-def test_explicit_rebinding_detects_real_telemetry_and_preserves_orca_profile_model(tmp_path):
+def orca_blocks_send(source_model_id, printer_type):
+    """OrcaSlicer's DevPrinterConfigUtil::is_printer_model_compatible, negated (main 4c3743f, v2.5.3).
+
+    The send dialog compares the profile's vendor model_id with the device's printer type,
+    which the add-printer dialog takes from DetectResult.model_id. An empty side counts as an
+    unknown model and never blocks; Creality models list no compatible machines.
+    """
+    return bool(source_model_id and printer_type) and source_model_id != printer_type
+
+
+def test_explicit_rebinding_detects_real_telemetry_and_reports_an_unknown_model(tmp_path):
     with EmulatedPrinter("k1c_cfs") as printer:
         addr = "127.0.0.1:%d" % printer.http_port
         host = FakeHost(storage=tmp_path, presets=[("physical K1", {
@@ -153,7 +165,11 @@ def test_explicit_rebinding_detects_real_telemetry_and_preserves_orca_profile_mo
         assert not printer.received, "discovery should only read the selected local profile"
         assert agent.bind_detect(addr, "secure", detect) == 0
         assert (detect.dev_id, detect.model_id, detect.connect_type, detect.bind_state) == (
-            addr, "Creality K1C CFS-C", "lan", "free")
+            addr, "", "lan", "free")
+        # The printer_model name never equals a vendor model_id (Creality-K1C on 2.5.x,
+        # creality-creality-k1c on main), so reporting it would switch Send off.
+        assert orca_blocks_send("Creality-K1C", "Creality K1C CFS-C")
+        assert not orca_blocks_send("creality-creality-k1c", detect.model_id)
         assert not printer.received, "binding must not send a printer command"
         assert agent.bind_detect("http://ignored/upload/private", "secure", detect) == -1
 

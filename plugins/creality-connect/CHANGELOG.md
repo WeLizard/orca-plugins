@@ -2,6 +2,13 @@
 
 Newest first. The top section is the text of the release: it goes into the GitHub release and from there into Orca Cloud.
 
+## 0.0.2
+Fixes.
+
+- Native Send and Print through the **Creality Connect CFS** agent: OrcaSlicer no longer calls the printer incompatible and keeps the Send button on. The agent used to report the model name where OrcaSlicer expects its model id. It now reports the model as unknown, so the send dialog asks you to check that the printer profile matches the printer. Printers added with 0.0.1 are fixed on the next connection.
+- On Android builds of OrcaSlicer, **Upload G-code** explains that the app cannot open a file chooser on plugin pages instead of doing nothing.
+- Creality Hi Combo is checked against an emulator profile.
+
 ## 0.0.1
 First version.
 

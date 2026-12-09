@@ -41,7 +41,7 @@ Pick the look you already know in the settings (the gear at the top right): **Cr
 
 1. Install the plugin and allow background work.
 2. Your Creality printer profiles appear in the plugin's tab. Pick one, or type the printer's address.
-3. To send straight from OrcaSlicer, enable **Preferences → Developer → Experimental Features → Use printer agents instead of print hosts** and select the **Creality Connect CFS** agent. **Send** uploads; **Print** uploads and starts one print after the printer confirms the file. Slot sync alone does not need this option; **▶ Set up CFS synchronization** assigns the agent to the active profile after you confirm; save the profile yourself.
+3. To send straight from OrcaSlicer, enable **Preferences → Developer → Experimental Features → Use printer agents instead of print hosts** and select the **Creality Connect CFS** agent. **Send** uploads; **Print** uploads and starts one print after the printer confirms the file. OrcaSlicer's send dialog notes that the printer model is unknown: plugins cannot give OrcaSlicer its model id, so check that the printer profile matches the printer. Slot sync alone does not need this option; **▶ Set up CFS synchronization** assigns the agent to the active profile after you confirm; save the profile yourself.
 
 The plugin opens as a tab or a window.
 

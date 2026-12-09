@@ -798,7 +798,7 @@ def test_the_pages_reading_of_the_printer():
 
 def test_the_wheel_is_one_module_with_its_files_and_works_without_the_source_folder(tmp_path):
     wheel = build_package.build(tmp_path / "release")
-    assert wheel.parent.name == "wheels" and wheel.name == "creality_connect-0.0.1-py3-none-any.whl"
+    assert wheel.parent.name == "wheels" and wheel.name == "creality_connect-0.0.2-py3-none-any.whl"
     sums = (tmp_path / "release" / "SHA256SUMS").read_text(encoding="utf-8").split()
     assert sums == [hashlib.sha256(wheel.read_bytes()).hexdigest(), "wheels/" + wheel.name]
     again = build_package.build(tmp_path / "again")
@@ -809,7 +809,7 @@ def test_the_wheel_is_one_module_with_its_files_and_works_without_the_source_fol
         names = archive.namelist()
         assert sorted(name for name in names if "/" not in name) == ["creality_connect_plugin.py"]
         assert {name.split("/")[0] for name in names if "/" in name} == {
-            "creality_connect_locales", "creality_connect_ui", "creality_connect-0.0.1.dist-info"}
+            "creality_connect_locales", "creality_connect_ui", "creality_connect-0.0.2.dist-info"}
         # Orca Cloud's check skips files it finds too large; the module must stay readable to it.
         assert archive.getinfo("creality_connect_plugin.py").file_size < 600_000
         archive.extractall(unpacked)
