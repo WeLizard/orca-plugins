@@ -12,11 +12,6 @@ Each plugin lives in its own directory under `plugins/`:
     generic hosts, with each printer's web interface one click away. OrcaSlicer's
     own Multi-device tab is Bambu-only; this covers everyone. Its `print-farm-vX.Y.Z`
     GitHub release and trusted Orca Cloud publication are automated.
-*   **[`plugins/bumpmesh/`](plugins/bumpmesh/)** — experimental integration for
-    transferring current Orca model geometry into BumpMesh by CNC Kitchen
-    through the Plugin Pages API. It keeps a manual release kit pending CNC
-    Kitchen's decision about taking over the integration.
-
 *   **FHSL texture libraries** — three independent texture packs with checked image inventories and deterministic builds.
     * [Hard Surface](plugins/fhsl-hard-surface/) — 53 height maps.
     * [Nature & Organics](plugins/fhsl-nature-organics/) — 38 height maps.
@@ -54,8 +49,6 @@ the workflow and Orca Cloud updates the listing from that release's checked
 wheel, changelog and plugin `description.md`. Edit the repository file to
 change the description for future releases.
 See [Orca Cloud's GitHub publishing guide](https://cloud.orcaslicer.com/wiki/#publish-from-github).
-BumpMesh keeps its own manual publishing kit and instructions
-until CNC Kitchen decides whether to take over the integration.
 
 The release console discovers projects under `plugins/<slug>/`. Each package
 declares its distribution and version in `pyproject.toml`. By convention its
