@@ -15,7 +15,7 @@ Creality Connect puts the screen of your Creality printer inside OrcaSlicer: wat
 - **Print through the CFS.** Upload a sliced file and choose a slot for each of its filaments. The same material in the nearest colour is offered first.
 - **Exclude an object** that has failed while the rest keeps printing.
 - **Files, history and timelapses.** Start or delete files on the printer, search past prints, watch timelapse videos in the plugin's player.
-- **Camera.** Press Show to start the printer's WebRTC or MJPEG stream.
+- **Camera.** Press Show to start the printer's WebRTC or MJPEG stream, or your own stream for the printer.
 
 ![Edit a CFS slot](media/cfs-slot-editor.png)
 
@@ -60,6 +60,7 @@ Once the screen shows on the Device tab, you can switch off the plugin's own pag
 
 - **Reads the name, connection type and address of your printer profiles** to list your Creality printers. It reads no keys and no passwords. From filament presets it reads only name, type, vendor and temperature ranges.
 - **Connects to the printer you chose.** Status on port 9999; uploads, file pictures and timelapse playback on its web address (port 80 or the port in the address). The camera uses WebRTC on port 8000 or MJPEG on port 8080, only after you press Show. Advanced settings keep optional port and camera overrides per printer; Check connection tests them.
+- **Your own camera address, if you set one.** In Advanced, the camera mode **Own address** shows an MJPEG stream you run yourself (for example go2rtc) from the http or https address you enter. The page loads it only after you press Show; the plugin itself does not connect to it. The address is kept with the printer's settings and refused if it contains a user name or password.
 - **Sends commands only when you act:** upload, start, pause, stop, exclude, heaters, fans, light, speed, homing, moving, loading filament, deleting a file or a history entry (the G-code file stays), saving a slot, rescanning an RFID tag. Moving and loading wait until no print runs. The console accepts only G0, G1, G28, G90, G91, M82, M83, M84, M18, M104, M109, M140, M190, M106, M107, M220 and M221, refuses moves, homing, waiting heaters and motors during a print, and checks every line again.
 - **Native Send and Print:** OrcaSlicer passes the exact job file from its `orcaslicer_model` temporary folder, which the plugin may read from the install prompt on. For 3MF only the selected plate's G-code is read and sent. Cancelling after the start cannot stop the printer.
 - **Estimates filament weight:** if the printer's file list has no sliced length and weight, it reads the first or last 64 KiB of the active G-code from the printer and keeps only the totals in memory.
@@ -75,6 +76,7 @@ Once the screen shows on the Device tab, you can switch off the plugin's own pag
 - The K1 Max, K2 Plus, Hi Combo and Ender-3 V3 have not been tried on a physical printer; the K2 Plus, Hi Combo and Ender-3 V3 were tested against an emulator. The Hi Combo's follows a public report of a real Hi on firmware 1.1.0.60. CFS 2 has not been tested.
 - A print through the CFS starts while uploading, for files that name their filaments, as OrcaSlicer's do. A print started from the file list takes filament from the spool holder.
 - Slots can be edited only when the printer allows writing and no print runs.
+- Some recent firmware, first reported on a K2 Pro in November 2026, encrypts the camera video. Creality keeps that camera for Creality Print and Creality Cloud and does not open it to other apps, so the plugin says so instead of showing it. If you run your own stream for the printer, set its address under **Own address**.
 - The interface is translated into all 23 languages of OrcaSlicer. The translations are machine-made and not yet reviewed by native speakers.
 
 Source, issues and translations: https://github.com/WeLizard/orca-plugins/tree/main/plugins/creality-connect

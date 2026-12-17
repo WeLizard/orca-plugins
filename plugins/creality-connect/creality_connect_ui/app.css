@@ -443,6 +443,11 @@ button.slot:hover { border-color: var(--line); }
 .camera-screen:fullscreen, .camera-screen.expanded { width: 100%; height: 100%; max-width: none; max-height: none; aspect-ratio: auto; border-radius: 0; }
 .camera-screen.expanded { position: fixed; inset: 0; z-index: 100; }
 .camera-start-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.screen.off.camera-closed { display: grid; place-content: center; justify-items: center; gap: 6px; aspect-ratio: auto;
+  min-height: 180px; padding: 16px 20px; text-align: center; }
+.camera-closed strong { color: var(--text); }
+.camera-closed p { max-width: 52ch; margin: 0; line-height: 1.4; }
+.camera-closed .btn { margin-top: 4px; }
 .camera-native-stage { position: absolute; inset: 0 0 42px; overflow: hidden; background: #000; }
 .camera-native-viewport { position: absolute; top: 50%; left: 50%; overflow: hidden;
   width: var(--camera-native-width, 1280px); height: var(--camera-native-height, 720px);
@@ -506,6 +511,9 @@ button.slot:hover { border-color: var(--line); }
   font-variant-numeric: tabular-nums;
   appearance: textfield;
 }
+.advanced-url-row { flex-wrap: wrap; }
+.advanced-row .advanced-url { flex: 1 1 260px; min-width: 0; max-width: 46ch; }
+.advanced-hint { flex-basis: 100%; color: var(--muted); font-size: 12px; line-height: 1.35; }
 .advanced-port::-webkit-inner-spin-button, .advanced-port::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .advanced-settings > .btn { justify-self: start; }
 .advanced-result { display: grid; gap: 3px; }

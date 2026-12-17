@@ -137,7 +137,8 @@ function player(t, directFetch, deferStart = false, fixture = {}) {
     bridge: { post: message => messages.push(message) },
     fetch: directFetch, urlHost: host => host, addressText: () => context.app.host,
     parseAddress: value => /^[a-z.]+$/.test(value) ? { host: value } : null,
-    printerOptions: () => ({ webrtcPort: fixture.webrtcPort || 8000, mjpegPort: 8080, cameraMode: 'auto' }),
+    printerOptions: () => ({ webrtcPort: fixture.webrtcPort || 8000, mjpegPort: 8080, cameraMode: 'auto', ...fixture.options }),
+    openAdvanced: () => prompts.push('advanced'),
     toast() {}, confirm: options => prompts.push(options), btoa, atob
   };
   vm.runInNewContext(panels, context);
@@ -921,4 +922,52 @@ test('native viewport changes preserve the iframe, suspension requires manual Re
   assert.equal(p.resizeObservers.size, 0);
   assert.equal(p.docEvents.count('visibilitychange'), 0);
   assert.equal(p.winEvents.count('pagehide'), 0);
+});
+
+test('an encrypted camera is explained, never contacted, and leads to the own-address setting', t => {
+  const p = player(t, undefined, true);
+  const app = p.context.app;
+  app.cameraOn = true;
+  app.cameraSelection = { tag: 1, address: 'printer.example', transport: 'webrtc', player: 'own' };
+  const view = { camera: 'encrypted' };
+  p.context.updateCameraView(view);
+  assert.equal(app.cameraOn, false);
+  assert.equal(app.cameraSelection, null);
+  const screen = p.context.cameraScreen(view);
+  for (const key of ['camera_encrypted_title', 'camera_encrypted_text', 'camera_encrypted_custom']) {
+    assert.ok(screen.find(node => node.text === key), key);
+  }
+  assert.equal(screen.find(node => node.tag === 'video' || node.tag === 'img' || node.tag === 'iframe'), undefined);
+  assert.equal(screen.find(node => node.text === 'camera_native_player'), undefined);
+  assert.equal(p.context.cameraTools(view).length, 0);
+  screen.find(node => node.text === 'camera_encrypted_set_url').click();
+  assert.deepEqual(p.prompts, ['advanced']);
+  assert.equal(p.peers.length, 0);
+  assert.equal(p.messages.length, 0);
+});
+
+test('the Device tab copy explains an encrypted camera without a settings button it cannot use', t => {
+  const p = player(t, undefined, true, { device: { address: 'printer.example', key: '' } });
+  const screen = p.context.cameraScreen({ camera: 'encrypted' });
+  assert.ok(screen.find(node => node.text === 'camera_encrypted_text'));
+  assert.equal(screen.find(node => node.text === 'camera_encrypted_set_url'), undefined);
+});
+
+test('an own camera address replaces the printer camera, also on encrypted firmware', t => {
+  const url = 'http://192.168.1.10:1984/api/stream.mjpeg?src=k2';
+  const p = player(t, undefined, true, { options: { cameraMode: 'custom', cameraUrl: url } });
+  const view = { camera: 'encrypted' };
+  p.context.updateCameraView(view);
+  assert.equal(view.camera, 'custom');
+  const start = p.context.cameraScreen(view);
+  assert.equal(start.find(node => node.text === 'camera_native_player'), undefined);
+  start.find(node => node.classList.contains('primary')).click();
+  assert.equal(p.context.app.cameraSelection.transport, 'custom');
+  p.context.updateCameraView(view);
+  const frame = p.context.cameraScreen(view);
+  const image = frame.find(node => node.tag === 'img');
+  assert.equal(image.src, url);
+  assert.equal(frame.find(node => node.tag === 'video'), undefined);
+  assert.equal(p.peers.length, 0);
+  p.unmount(frame);
 });

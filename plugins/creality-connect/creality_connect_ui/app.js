@@ -26,7 +26,8 @@
   var HIDDEN_CLOSE_MS = 60000;
   var RETRY_MS = [2000, 4000, 8000, 15000];
   var DEFAULT_PORTS = { wsPort: 9999, webrtcPort: 8000, mjpegPort: 8080, moonrakerPort: 7125 };
-  var CAMERA_MODES = ['auto', 'webrtc', 'mjpeg'];
+  var CAMERA_MODES = ['auto', 'webrtc', 'mjpeg', 'custom'];
+  var CAMERA_URL_MAX = 2048;
   var nextProbeId = 0;
   var probeListener = null;
 
@@ -1450,9 +1451,24 @@
       Object.keys(DEFAULT_PORTS).forEach(function (key) {
         if (Number.isInteger(stored[key]) && stored[key] > 0 && stored[key] <= 65535) options[key] = stored[key];
       });
-      if (CAMERA_MODES.indexOf(stored.cameraMode) !== -1) options.cameraMode = stored.cameraMode;
+      var url = customCameraUrl(stored.cameraUrl);
+      if (stored.cameraMode === 'custom') {
+        if (url) { options.cameraMode = 'custom'; options.cameraUrl = url; }
+      } else if (CAMERA_MODES.indexOf(stored.cameraMode) !== -1) options.cameraMode = stored.cameraMode;
     }
     return options;
+  }
+
+  // The owner's own stream for this printer, shown as an image. The same rule as
+  // custom_camera_url in the plugin: http(s), a host, no credentials, no spaces.
+  function customCameraUrl(value) {
+    if (typeof value !== 'string' || !value.length || value.length > CAMERA_URL_MAX ||
+        /[\u0000-\u0020\u007f]/.test(value) || !/^https?:\/\/[^/?#]+/i.test(value) || value.indexOf('#') !== -1) return '';
+    var url;
+    try { url = new URL(value); } catch (error) { return ''; }
+    if ((url.protocol !== 'http:' && url.protocol !== 'https:') || !url.hostname ||
+        url.port === '0' || url.username || url.password || /^[^/?#]*@/.test(value.replace(/^https?:\/\//i, ''))) return '';
+    return value;
   }
 
   function openAdvanced() {
@@ -1463,10 +1479,12 @@
     var controls = [['wsPort', 'advanced_ws'], ['webrtcPort', 'advanced_webrtc'],
                     ['mjpegPort', 'advanced_mjpeg'], ['moonrakerPort', 'advanced_moonraker']];
     if (BOOT.deviceCamera) {
-      var modes = { auto: t('advanced_camera_auto'), webrtc: 'WebRTC', mjpeg: 'MJPEG' };
-      var rows = [[t('advanced_camera_mode'), modes[current.cameraMode]]].concat(controls.map(function (pair) {
-        return [t(pair[1]), String(current[pair[0]])];
-      }));
+      var modes = { auto: t('advanced_camera_auto'), webrtc: 'WebRTC', mjpeg: 'MJPEG', custom: t('advanced_camera_custom') };
+      var rows = [[t('advanced_camera_mode'), modes[current.cameraMode]]]
+        .concat(current.cameraMode === 'custom' ? [[t('advanced_camera_url'), current.cameraUrl]] : [])
+        .concat(controls.map(function (pair) {
+          return [t(pair[1]), String(current[pair[0]])];
+        }));
       confirm({
         title: t('advanced_title'), cancelText: t('btn_close'),
         lines: [t('advanced_device_readonly'), t('advanced_http_current', { port: app.httpPort })],
@@ -1479,8 +1497,19 @@
     var mode = h('select', { class: 'field', 'aria-label': t('advanced_camera_mode') }, [
       h('option', { value: 'auto', text: t('advanced_camera_auto'), selected: current.cameraMode === 'auto' }),
       h('option', { value: 'webrtc', text: 'WebRTC', selected: current.cameraMode === 'webrtc' }),
-      h('option', { value: 'mjpeg', text: 'MJPEG', selected: current.cameraMode === 'mjpeg' })
+      h('option', { value: 'mjpeg', text: 'MJPEG', selected: current.cameraMode === 'mjpeg' }),
+      h('option', { value: 'custom', text: t('advanced_camera_custom'), selected: current.cameraMode === 'custom' })
     ]);
+    var cameraUrl = h('input', { class: 'field advanced-url', type: 'url', inputmode: 'url', spellcheck: 'false',
+      autocomplete: 'off', maxlength: String(CAMERA_URL_MAX), value: current.cameraUrl || '',
+      placeholder: 'http://192.168.1.10:1984/api/stream.mjpeg?src=k2', 'aria-label': t('advanced_camera_url') });
+    var cameraUrlRow = h('label', { class: 'advanced-row advanced-url-row' }, [
+      h('span', { text: t('advanced_camera_url') }), cameraUrl,
+      h('small', { class: 'advanced-hint', text: t('advanced_camera_url_hint') })
+    ]);
+    function showUrlRow() { cameraUrlRow.hidden = mode.value !== 'custom'; }
+    mode.onchange = showUrlRow;
+    showUrlRow();
     function portField(pair) {
       var key = pair[0], label = t(pair[1]);
       fields[key] = h('input', { class: 'field advanced-port', type: 'number', min: '1', max: '65535',
@@ -1491,6 +1520,16 @@
     var timer;
     function values() {
       var result = { cameraMode: mode.value };
+      if (mode.value === 'custom') {
+        var url = customCameraUrl(cameraUrl.value.trim());
+        if (!url) {
+          cameraUrl.focus();
+          note.hidden = false;
+          note.textContent = t('advanced_bad_camera_url');
+          return null;
+        }
+        result.cameraUrl = url;
+      }
       for (var key of Object.keys(fields)) {
         var value = Number(fields[key].value);
         if (!Number.isInteger(value) || value < 1 || value > 65535) {
@@ -1536,7 +1575,7 @@
       title: t('advanced_title'), action: t('advanced_apply'),
       lines: [t('advanced_description'), t('advanced_http_current', { port: app.httpPort })],
       body: h('div', { class: 'advanced-settings' }, [
-        h('label', { class: 'advanced-row' }, [h('span', { text: t('advanced_camera_mode') }), mode])
+        h('label', { class: 'advanced-row' }, [h('span', { text: t('advanced_camera_mode') }), mode]), cameraUrlRow
       ].concat(controls.map(portField), [app.mode === 'bridge' ? probe : null, note])),
       onClose: function () { window.clearTimeout(timer); probeListener = null; },
       onConfirm: function () {

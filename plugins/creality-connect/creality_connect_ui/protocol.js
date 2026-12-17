@@ -654,8 +654,12 @@ var CCProtocol = (function () {
 
   // "video" says the camera is on: the same K1C had its camera page on port 8000 with
   // video 1 and nothing listening there with video 0.
+  // Firmware that lists "videoInfo.videoEncryption" (seen on a K2 Pro, 2026-11) answers
+  // the local camera request but sends no video: Creality keeps that camera for
+  // Creality Print and Creality Cloud.
   function camera(status) {
     if (integer(status.video) !== 1) return null;
+    if (Array.isArray(status.features) && status.features.indexOf('videoInfo.videoEncryption') !== -1) return 'encrypted';
     return integer(status.webrtcSupport) === 1 ? 'webrtc' : 'mjpeg';
   }
 

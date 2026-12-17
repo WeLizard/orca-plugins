@@ -50,6 +50,7 @@ function feedScreen(t, mode, initialFeed) {
   if (initialFeed !== undefined) status.feedState = initialFeed;
   const screen = vm.createContext({
     CCProtocol: P,
+    URL,
     document: {getElementById: () => ({textContent: JSON.stringify({mode, locale: 'en', strings: {}})}), addEventListener() {}},
     window: {setTimeout, clearTimeout, setInterval, addEventListener() {}, orca: {postMessage: message => sent.push(message)}},
     WebSocket: class {
@@ -865,4 +866,33 @@ test('the heartbeat is recognised and answered with the text the firmware expect
   assert.equal(P.isHeartbeat({ ModeCode: 'heart_beat' }), true);
   assert.equal(P.isHeartbeat({ state: 1 }), false);
   assert.equal(P.HEARTBEAT_REPLY, 'ok');
+});
+
+test('firmware that encrypts its camera is told apart from a camera that is off or open', () => {
+  const encrypted = {video: 1, webrtcSupport: 1, features: ['videoInfo.videoEncryption', 'printSettings.filamentRemaining']};
+  assert.equal(P.view(realStatus(encrypted)).camera, 'encrypted');
+  assert.equal(P.view(realStatus({...encrypted, video: 0})).camera, null);
+  assert.equal(P.view(realStatus({features: ['printSettings.filamentRemaining']})).camera, 'webrtc');
+  assert.equal(P.view(realStatus({features: 'videoInfo.videoEncryption'})).camera, 'webrtc');
+});
+
+test('an own camera address is kept only as a plain http(s) address for the custom mode', (t) => {
+  const {screen} = feedScreen(t, 'bridge');
+  const good = 'http://192.168.1.10:1984/api/stream.mjpeg?src=k2';
+  assert.equal(screen.customCameraUrl(good), good);
+  assert.equal(screen.customCameraUrl('https://cam.example/stream'), 'https://cam.example/stream');
+  for (const bad of ['', 'ftp://cam.example/', 'javascript:alert(1)', 'http://user:pw@cam.example/',
+    'http://user@cam.example/', 'http://cam.example/a b', 'http://cam.example/#x', 'http://cam.example:0/',
+    '//cam.example/', 'http://', 'http://' + 'a'.repeat(2050), 'http://cam.example/\u0000', null, 42]) {
+    assert.equal(screen.customCameraUrl(bad), '', String(bad).slice(0, 40));
+  }
+  screen.app.host = 'printer.test';
+  screen.app.httpPort = 80;
+  const address = screen.addressText();
+  screen.app.connections = {[address]: {cameraMode: 'custom', cameraUrl: good}};
+  assert.equal(screen.printerOptions().cameraMode, 'custom');
+  assert.equal(screen.printerOptions().cameraUrl, good);
+  screen.app.connections = {[address]: {cameraMode: 'custom', cameraUrl: 'http://user@cam.example/'}};
+  assert.equal(screen.printerOptions().cameraMode, 'auto');
+  assert.equal(screen.printerOptions().cameraUrl, undefined);
 });

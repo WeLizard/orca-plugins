@@ -123,6 +123,13 @@ def _profiles():
         "maxBedTemp": 120, "targetBoxTemp": 0, "maxBoxTemp": 60,
         "modelVersion": "printer hw ver:;printer sw ver:;DWIN hw ver:;DWIN sw ver:V1.1.3.13;",
     })
+    # A K2 Pro on firmware that encrypts its camera (reported on 1.1.8.3, 2026-11).
+    k2_pro = copy.deepcopy(k2)
+    k2_pro.update({
+        "hostname": "K2Pro-0000", "model": "F012", "video": 1, "webrtcSupport": 1,
+        "features": ["videoInfo.videoEncryption", "printSettings.filamentRemaining"],
+        "modelVersion": "printer hw ver:;printer sw ver:;DWIN hw ver:CR0CN200400C10;DWIN sw ver:1.1.8.3;",
+    })
     hi = copy.deepcopy(k2)
     for key in ("boxTemp", "targetBoxTemp", "maxBoxTemp"):
         hi.pop(key, None)
@@ -144,6 +151,10 @@ def _profiles():
         "k2_plus": {
             "status": k2, "boxes": _k2_boxes(), "gcode_root": _GCODE_ROOT_K2,
             "file_list": "k2", "info_model": "F008",
+        },
+        "k2_pro": {
+            "status": k2_pro, "boxes": _k2_boxes(), "gcode_root": _GCODE_ROOT_K2,
+            "file_list": "k2", "info_model": "F012",
         },
         "hi_combo": {
             "status": hi, "boxes": _hi_boxes(), "gcode_root": _GCODE_ROOT_K2,

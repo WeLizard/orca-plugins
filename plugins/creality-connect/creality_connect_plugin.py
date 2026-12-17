@@ -53,6 +53,7 @@ import queue
 import re
 import threading
 import time
+import urllib.parse
 from xml.etree import ElementTree
 
 import orca
@@ -273,8 +274,30 @@ def write_if_changed(path, text):
 
 
 _PORT_OPTIONS = {"wsPort": 9999, "webrtcPort": 8000, "mjpegPort": 8080, "moonrakerPort": 7125}
-_CAMERA_MODES = ("auto", "webrtc", "mjpeg")
+_CAMERA_MODES = ("auto", "webrtc", "mjpeg", "custom")
+_CAMERA_URL_MAX = 2048
 _SETTINGS_LOCK = threading.Lock()
+
+
+def custom_camera_url(value):
+    """An http(s) stream address the owner runs for the printer, or None.
+
+    The page only shows it as an image; nothing in the plugin connects to it.
+    Credentials in the address are refused: they would be written to the
+    settings and the Device tab page.
+    """
+    if (not isinstance(value, str) or not 0 < len(value) <= _CAMERA_URL_MAX
+            or any(ord(char) <= 32 or ord(char) == 127 for char in value)):
+        return None
+    try:
+        parts = urllib.parse.urlsplit(value)
+        port = parts.port
+    except ValueError:
+        return None
+    if (parts.scheme not in ("http", "https") or not parts.hostname or "@" in parts.netloc
+            or port == 0 or parts.fragment):
+        return None
+    return value
 
 
 def normalize_connection_options(data):
@@ -287,7 +310,12 @@ def normalize_connection_options(data):
         if type(value) is int and 0 < value <= 65535 and value != default:
             options[field] = value
     mode = data.get("cameraMode")
-    if mode in _CAMERA_MODES[1:]:
+    url = custom_camera_url(data.get("cameraUrl"))
+    if mode == "custom":
+        if url:
+            options["cameraMode"] = mode
+            options["cameraUrl"] = url
+    elif mode in _CAMERA_MODES[1:]:
         options["cameraMode"] = mode
     return options
 

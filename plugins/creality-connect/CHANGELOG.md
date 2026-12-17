@@ -8,6 +8,8 @@ Fixes.
 - Native Send and Print through the **Creality Connect CFS** agent: OrcaSlicer no longer calls the printer incompatible and keeps the Send button on. The agent used to report the model name where OrcaSlicer expects its model id. It now reports the model as unknown, so the send dialog asks you to check that the printer profile matches the printer. Printers added with 0.0.1 are fixed on the next connection.
 - On Android builds of OrcaSlicer, **Upload G-code** explains that the app cannot open a file chooser on plugin pages instead of doing nothing.
 - Creality Hi Combo is checked against an emulator profile.
+- Printers whose firmware encrypts the camera video, first reported on a K2 Pro, no longer show "no video frames arrived". Creality keeps that camera for Creality Print and Creality Cloud and does not open it to other apps; the camera card now says so and does not try to connect.
+- New camera mode **Own address** in Advanced: shows an MJPEG stream you run for the printer yourself, for example with go2rtc, on any printer.
 
 ## 0.0.1
 First version.

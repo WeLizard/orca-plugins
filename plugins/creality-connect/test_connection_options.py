@@ -77,3 +77,28 @@ def test_probe_reply_uses_selected_address_and_current_page(host, monkeypatch):
     assert wait_for(lambda: bool(messages))
     assert checks == [("k1c.local", 8080, 8002, None)]
     assert messages == [{"type": "probe_connection", "tag": 7, "requestId": 2, "result": {"webrtc": 200}}]
+
+
+def test_own_camera_address_is_saved_only_with_its_mode_and_only_when_plain(host, monkeypatch):
+    module = load_module(host)
+    screen = module.CrealityConnectScreen()
+    monkeypatch.setattr(screen, "_open_session", lambda ask=False: None)
+    say(screen, {"type": "connect", "tag": 1, "address": "k2pro.local"})
+    url = "http://192.168.1.10:1984/api/stream.mjpeg?src=k2"
+    say(screen, {"type": "connection_options", "tag": 1, "options": {"cameraMode": "custom", "cameraUrl": url}})
+    stored = module.load_settings(module.storage_dir())
+    assert stored["connections"] == {"k2pro.local": {"cameraMode": "custom", "cameraUrl": url}}
+    assert module.connection_options(stored, "k2pro.local")["cameraUrl"] == url
+    page = (module.storage_dir() / module.DEVICE_PAGE_FILE).read_text(encoding="utf-8")
+    assert json.dumps(url) in page
+
+    for bad in ("", "ftp://cam/", "http://user:pw@cam.local/", "http://user@cam.local/", "http://cam.local/a b",
+                "http://cam.local/#x", "http://cam.local:0/", "http://cam.local:99999/", "//cam.local/",
+                "http://" + "a" * 2050, "http://cam.local/</script>\x00", 42, None):
+        assert module.custom_camera_url(bad) is None, bad
+        options = module.normalize_connection_options({"cameraMode": "custom", "cameraUrl": bad})
+        assert options == {}, bad
+    # The address alone is dropped: it is shown only in the custom mode.
+    assert module.normalize_connection_options({"cameraMode": "mjpeg", "cameraUrl": url}) == {"cameraMode": "mjpeg"}
+    say(screen, {"type": "connection_options", "tag": 1, "options": {"cameraMode": "custom", "cameraUrl": "javascript:x"}})
+    assert "connections" not in module.load_settings(module.storage_dir())

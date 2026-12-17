@@ -376,6 +376,11 @@
   function updateCameraView(view) {
     var mode = app.host ? printerOptions().cameraMode : 'auto';
     if (mode !== 'auto') view.camera = mode;
+    if (view.camera === 'encrypted') {
+      app.cameraOn = false;
+      app.cameraSelection = null;
+      return;
+    }
     var selection = app.cameraSelection;
     if (!app.cameraOn || !selection || selection.address !== addressText()) {
       app.cameraSelection = null;
@@ -440,10 +445,24 @@
       } });
   }
 
+  // Creality keeps this firmware's camera for its own apps; say so instead of trying.
+  // The owner's own stream for the printer can still be shown: Connection settings.
+  function encryptedCameraNotice() {
+    return h('div', { class: 'screen off camera-closed' }, [
+      icon('video'),
+      h('strong', { text: t('camera_encrypted_title') }),
+      h('p', { text: t('camera_encrypted_text') }),
+      h('p', { text: t('camera_encrypted_custom') }),
+      BOOT.deviceCamera ? null : h('button', { class: 'btn small', type: 'button', text: t('camera_encrypted_set_url'),
+        onclick: openAdvanced })
+    ]);
+  }
+
   function cameraScreen(view) {
     if (!view.camera) {
       return h('div', { class: 'screen off' }, [icon('video'), h('span', { text: t('camera_off') })]);
     }
+    if (view.camera === 'encrypted') return encryptedCameraNotice();
     if (!app.cameraOn) {
       return h('div', { class: 'screen off' }, h('div', { class: 'camera-start-actions' }, [
         h('button', { class: 'btn primary', type: 'button', onclick: function () { showOwnCamera(view.camera); } },
@@ -451,10 +470,11 @@
       ]));
     }
     if (app.theme === 'fluidd' && app.folded.camera) return null;
-    return view.camera === 'native' ? nativeCameraPlayer(app.cameraSelection) : cameraPlayer(view.camera === 'webrtc', app.cameraSelection);
+    return view.camera === 'native' ? nativeCameraPlayer(app.cameraSelection) :
+      cameraPlayer(view.camera === 'webrtc', app.cameraSelection, view.camera === 'custom' ? printerOptions().cameraUrl : '');
   }
 
-  function cameraPlayer(rtc, selection) {
+  function cameraPlayer(rtc, selection, streamUrl) {
     selection = selection || {};
     var media = rtc ? h('video', { class: 'camera-video', autoplay: true, muted: true, playsinline: true })
       : h('img', { class: 'camera-video', alt: t('camera_title') });
@@ -491,7 +511,7 @@
       h('div', { class: 'camera-toolbar' }, [play, elapsed, signal, retry, mute, expand])
     ]);
     var state, playingSince = 0, played = 0, clock, imageTimer, disposed = false;
-    var mjpegUrl = 'http://' + urlHost(app.host) + ':' + printerOptions().mjpegPort + '/?action=stream';
+    var mjpegUrl = streamUrl || 'http://' + urlHost(app.host) + ':' + printerOptions().mjpegPort + '/?action=stream';
     var started, marks, showingRetry;
 
     function mark(stage) {
